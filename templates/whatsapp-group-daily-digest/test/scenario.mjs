@@ -138,7 +138,7 @@ export default async function scenario(t) {
 		assert.ok(!/\d{8,}/.test(JSON.stringify(t.workflow.nodes)), 'no run of 8 or more digits anywhere (ids included): it looks like a phone number');
 		const overview = t.workflow.nodes.find((n) => n.type.includes('stickyNote') && /### How it works/.test(n.parameters.content)).parameters.content;
 		assert.ok(overview.includes('[@turbo-notify/n8n-nodes-turbo-notify](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify) (tested 1.5.15)'), 'the overview carries the install link');
-		for (const part of ['already be a member', 'Use Responses API off', 'another phone than the number linked to Turbo Notify', '1 hour by default on every plan', 'executions']) assert.ok(overview.includes(part), `the overview says: ${part}`);
+		for (const part of ['already be a member', 'Use Responses API off', 'another phone than the number linked to Turbo Notify', 'a limited time that depends on your account', 'executions']) assert.ok(overview.includes(part), `the overview says: ${part}`);
 		const current = await t.n8n.rest('GET', `/rest/workflows/${t.workflow.id}`);
 		const next = (from, output = 0) => current.connections[from].main[output].map((c) => c.node);
 		assert.equal(next('New messages, or a digest to build?', 1), ['Delete the messages older than keep_days'], 'the false branch starts with the cleanup, and only with it');
