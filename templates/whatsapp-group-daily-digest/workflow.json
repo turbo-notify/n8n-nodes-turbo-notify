@@ -181,7 +181,7 @@
 					"name": "Turbo Notify API"
 				}
 			},
-			"notes": "Reads the events of your whole number every 10 minutes (private chats too), on every plan. Each poll that finds events is one n8n execution: lengthen the interval to save executions, but keep it well under the hours Turbo Notify keeps message text (1 by default). A quoted reply arrives as message.replied and what you type in the group yourself as message.sent. Messages that arrive while n8n is off are read at the next poll, as long as their text still exists.",
+			"notes": "Reads the events of your whole number every 10 minutes (private chats too), on every plan. Each poll that finds events is one n8n execution: lengthen the interval to save executions, but keep it well under the hours Turbo Notify keeps message text (it depends on your account: content_retention_hours in GET /v1/usage). A quoted reply arrives as message.replied and what you type in the group yourself as message.sent. Messages that arrive while n8n is off are read at the next poll, as long as their text still exists.",
 			"position": [
 				960,
 				125
