@@ -1,0 +1,233 @@
+{
+ "name": "smoke v3",
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Run",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "n2",
+   "name": "Question",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "a1",
+       "name": "text",
+       "value": "What are your opening hours?",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "n3",
+   "name": "Orchestrator",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    460,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.text }}",
+    "hasOutputParser": true,
+    "options": {
+     "systemMessage": "You are the orchestrator of the harness desk. Ask the researcher, then decide."
+    }
+   }
+  },
+  {
+   "id": "n4",
+   "name": "Orchestrator model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.2,
+   "position": [
+    400,
+    260
+   ],
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "list",
+     "value": "fake-model"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+     "name": "OpenAI account"
+    }
+   }
+  },
+  {
+   "id": "n5",
+   "name": "Researcher",
+   "type": "@n8n/n8n-nodes-langchain.agentTool",
+   "typeVersion": 3,
+   "position": [
+    560,
+    260
+   ],
+   "parameters": {
+    "name": "researcher",
+    "description": "Looks up facts about the business.",
+    "text": "={{ $fromAI('question','the question to research','string') }}",
+    "options": {
+     "systemMessage": "You are the researcher of the harness desk."
+    },
+    "hasOutputParser": false
+   }
+  },
+  {
+   "id": "n6",
+   "name": "Researcher model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.2,
+   "position": [
+    560,
+    480
+   ],
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "list",
+     "value": "fake-model"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+     "name": "OpenAI account"
+    }
+   }
+  },
+  {
+   "id": "n7",
+   "name": "Decision format",
+   "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+   "typeVersion": 1.3,
+   "position": [
+    720,
+    260
+   ],
+   "parameters": {
+    "schemaType": "manual",
+    "inputSchema": "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"reply\",\"handoff\"]},\"text\":{\"type\":\"string\"}},\"required\":[\"action\",\"text\"]}"
+   }
+  },
+  {
+   "id": "n8",
+   "name": "Read the decision",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    800,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const o = $input.first().json.output;\nreturn [{ json: { action: o.action, text: o.text } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Run": {
+   "main": [
+    [
+     {
+      "node": "Question",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Question": {
+   "main": [
+    [
+     {
+      "node": "Orchestrator",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Orchestrator model": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Orchestrator",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Researcher": {
+   "ai_tool": [
+    [
+     {
+      "node": "Orchestrator",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Researcher model": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Researcher",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Decision format": {
+   "ai_outputParser": [
+    [
+     {
+      "node": "Orchestrator",
+      "type": "ai_outputParser",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Orchestrator": {
+   "main": [
+    [
+     {
+      "node": "Read the decision",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

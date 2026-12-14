@@ -1,0 +1,101 @@
+{
+ "name": "smoke v1",
+ "nodes": [
+  {
+   "id": "e1",
+   "name": "Hook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "v1smoke",
+    "responseMode": "onReceived",
+    "options": {}
+   }
+  },
+  {
+   "id": "e2",
+   "name": "Fail on purpose",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "throw new Error('boom from the smoke test');"
+   }
+  },
+  {
+   "id": "e3",
+   "name": "When this workflow fails",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    240
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "e4",
+   "name": "Say what failed",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    240,
+    240
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "b1",
+       "name": "failed_node",
+       "value": "={{ $json.execution.lastNodeExecuted }}",
+       "type": "string"
+      },
+      {
+       "id": "b2",
+       "name": "message",
+       "value": "={{ $json.execution.error.message }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Hook": {
+   "main": [
+    [
+     {
+      "node": "Fail on purpose",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When this workflow fails": {
+   "main": [
+    [
+     {
+      "node": "Say what failed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
