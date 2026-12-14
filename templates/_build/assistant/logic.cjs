@@ -171,36 +171,68 @@ function ownerCard(errand, settings) {
 }
 
 /**
- * What stands out in a text that is about to be sent for the owner. A phone number, an e-mail address or a link must
- * appear in what the owner allowed to share; credentials, the words in `never_share` and platform talk never leave.
+ * What stands out in a text that is about to be sent for the owner. A phone like number, an e-mail address, a link or a
+ * domain must appear inside ONE entry of what the owner allowed to share (entries are never joined); credentials, the
+ * words in `never_share` and talk about the tooling never leave. A false alarm only asks the owner, a miss would leak.
  */
 function egressPersonal(input) {
 	const { text, errand, settings } = input;
 	const out = String(text || '').trim();
 	if (!out) return { ok: false, reason: 'the message is empty' };
 	if (out.length > 900) return { ok: false, reason: 'the message is too long for a chat message' };
-	const squash = (value) => String(value || '').normalize('NFKC').replace(/[​-‏⁠﻿]/g, '');
-	const flat = squash(out);
+	// Any Unicode decimal digit becomes 0 to 9 and invisible characters disappear before anything is looked for.
+	const isDigit = (cp) => /^\p{Nd}$/u.test(String.fromCodePoint(cp));
+	const flat = Array.from(out.normalize('NFKC').replace(/[​-‏⁠﻿­]/g, ''))
+		.map((c) => {
+			const cp = c.codePointAt(0);
+			if (!isDigit(cp)) return c;
+			let first = cp;
+			while (isDigit(first - 1)) first -= 1;
+			return String((cp - first) % 10);
+		})
+		.join('');
+	const lower = flat.toLowerCase();
 	if (/sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key|-----BEGIN [A-Z ]*KEY/i.test(flat)) return { ok: false, reason: 'the message looks like it carries a credential' };
 	if (/turbo notify|api key|n8n|\b(free|lone wolf|business) plan\b|\bquota\b|\bbot\b/i.test(flat)) return { ok: false, reason: 'the message talks about the tooling behind the assistant' };
-	const shares = String(errand.may_share || '').toLowerCase();
-	const shareDigits = String(errand.may_share || '').replace(/\D/g, '');
+	const entries = String(errand.may_share || '').split('|').map((entry) => entry.trim().toLowerCase()).filter(Boolean);
+	const allowedText = (needle) => entries.some((entry) => entry.includes(needle));
+	const allowedDigits = (needle) => entries.some((entry) => entry.replace(/\D/g, '').includes(needle));
 	const counterpart = String(errand.counterpart_phone || '').replace(/\D/g, '');
 	for (const word of String(settings.never_share || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)) {
-		if (flat.toLowerCase().includes(word) && !shares.includes(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
+		if (lower.includes(word) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
 	}
-	const runs = flat.match(/\d[\d\s().+-]{5,}\d/g) || [];
+	// Numbers: digits separated by up to seven characters that are not letters form one run. Dates and times are not numbers
+	// to guard, so they are taken out first.
+	const noDates = flat.replace(/\b\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}\b/g, ' DATE ').replace(/\b\d{1,2}[:h]\d{2}\b/g, ' TIME ');
+	let digits = '';
+	let gap = 0;
+	const runs = [];
+	const flush = () => {
+		if (digits.length >= 7) runs.push(digits);
+		digits = '';
+		gap = 0;
+	};
+	for (const c of Array.from(noDates)) {
+		if (/[0-9]/.test(c)) {
+			digits += c;
+			gap = 0;
+		} else if (digits && gap < 8 && !/\p{L}/u.test(c)) {
+			gap += 1;
+		} else {
+			flush();
+		}
+	}
+	flush();
 	for (const run of runs) {
-		const only = run.replace(/\D/g, '');
-		if (only.length < 7) continue;
-		if (only === counterpart || (shareDigits && shareDigits.includes(only))) continue;
+		if (run === counterpart || allowedDigits(run)) continue;
 		return { ok: false, reason: 'the message holds a number that you did not allow to share' };
 	}
-	for (const mail of flat.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []) {
-		if (!shares.includes(mail.toLowerCase())) return { ok: false, reason: 'the message holds an e-mail address that you did not allow to share' };
+	for (const mail of lower.match(/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}-]+(?:\s?(?:\.|\(dot\)|\[\.\]|\sdot\s)\s?[\p{L}\p{N}-]+)+/gu) || []) {
+		if (!allowedText(mail.replace(/\s/g, ''))) return { ok: false, reason: 'the message holds an e-mail address that you did not allow to share' };
 	}
-	for (const link of flat.match(/https?:\/\/\S+|www\.\S+/gi) || []) {
-		if (!shares.includes(link.toLowerCase().replace(/[.,;)]+$/, ''))) return { ok: false, reason: 'the message holds a link that you did not allow to share' };
+	const links = [...(lower.match(/(?:https?:\/\/|hxxps?:\/\/|www\.)\S+/g) || []), ...(lower.match(/\b[a-z0-9-]{2,}(?:\s?(?:\.|\[\.\]|\(dot\)|\sdot\s)\s?[a-z0-9-]{2,})*\s?(?:\.|\[\.\]|\(dot\)|\sdot\s)\s?(?:com|net|org|io|br|me|co|app|dev|xyz|info|link|ly|gl|to)\b(?:\/\S*)?/g) || [])];
+	for (const link of links) {
+		if (!allowedText(link.replace(/[.,;)]+$/, '').replace(/\s/g, ''))) return { ok: false, reason: 'the message holds a link or an address that you did not allow to share' };
 	}
 	return { ok: true, reason: '' };
 }
@@ -331,7 +363,7 @@ function sendEffect(errand, text, kind, now, key, ownerText, settings) {
  */
 function readWriter(input) {
 	const { out, work, errand, state, settings, now, errands } = input;
-	const name = errand.counterpart_name || errand.counterpart_phone;
+	const name = errand ? errand.counterpart_name || errand.counterpart_phone : '';
 	const ask = (reason) => ({
 		action: 'effect', code: errand.code,
 		errand_patch: { ...(work.errand_patch || {}), status: 'needs_owner', pending_text: '', pending_kind: '' },
@@ -339,6 +371,12 @@ function readWriter(input) {
 		owner_text: 'Errand ' + errand.code + ' needs you. ' + reason + (work.incoming ? '\n' + name + ' wrote: ' + String(work.incoming).slice(0, 300) : '') + '\nAnswer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.',
 		owner_key: work.owner_key,
 	});
+	// The model took seconds: what was true when the work was decided may no longer be. The caller passes the errand and the
+	// state read AFTER the model answered; a paused assistant or an errand that moved on gets the thread entry and nothing else.
+	const allowedNow = work.purpose === 'first' ? ['draft', 'approved'] : ['contacting', 'waiting'];
+	if (!errand || (state && state.paused === true) || !allowedNow.includes(errand.status) || (work.purpose !== 'first' && errand.pending_text)) {
+		return { action: 'effect', code: errand ? errand.code : work.code, errand_patch: errand && !['canceled', 'done', 'expired', 'failed'].includes(errand.status) ? { last_activity_at: (work.errand_patch || {}).last_activity_at || errand.last_activity_at } : {}, thread_entry: errand ? work.thread_entry : undefined, owner_text: errand ? '' : 'Errand ' + work.code + ' is gone, so the drafted message was dropped.', owner_key: work.owner_key };
+	}
 	let o = out;
 	if (typeof o === 'string') {
 		try { o = JSON.parse(o.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (error) { o = null; }

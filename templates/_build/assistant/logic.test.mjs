@@ -219,3 +219,36 @@ test('the clock expires, nudges at most twice, and releases held messages after 
 	assert.equal(release[0].send_text, 'Good morning, can I book Tuesday?');
 	assert.equal(sweep({ errands: [errand()], state: { paused: true }, settings, now: later }).length, 0, 'a pause stops nudges');
 });
+
+test('egress catches numbers hidden by separators or other digits, joined entries, bare domains and defanged links', () => {
+	const e = errand({ may_share: 'my name is Ana | order 4455667788 | ana@example.test' });
+	const check = (text) => egressPersonal({ text, errand: e, settings });
+	assert.equal(check('Call 5 5 / 1 1 9 8 8 8 8 7 7 7 7').ok, false, 'spaces and slashes');
+	assert.equal(check('Call ٥٥ ١١ ٩٨٨٨٨٧٧٧٧').ok, false, 'other digit sets');
+	assert.equal(check('Call 55.11.98888.7777').ok, false);
+	assert.equal(check('The order is 4455667788').ok, true, 'one allowed entry');
+	const two = errand({ may_share: 'order 4455667788 | zip 99887766' });
+	assert.equal(egressPersonal({ text: 'ref 4455667788 99887766', errand: two, settings }).ok, false, 'digits of two entries are not stitched together');
+	assert.equal(egressPersonal({ text: 'ref 4455667788 and zip 99887766', errand: two, settings }).ok, true, 'each one on its own is allowed');
+	assert.equal(check('Please see evil.example.com for details').ok, false, 'a bare domain');
+	assert.equal(check('Please see evil dot com').ok, false);
+	assert.equal(check('write to bob at example dot test').ok, true, 'plain words are fine');
+	assert.equal(check('Write to ana(at)example[.]test').ok, true, 'an allowed address, defanged');
+	assert.equal(check('Write to bob(at)example[.]test').ok, false);
+	assert.equal(check('Tuesday 15/12/2026 at 15:30 for 4 people works').ok, true, 'dates and times are not numbers to guard');
+});
+
+test('a writer answer is dropped when the errand moved on or the assistant was paused while the model worked', () => {
+	const fresh = (over) => readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: errand(over), state: {}, settings, now: NOON, errands: [] });
+	assert.equal(fresh({}).errand_patch.pending_text, 'Tuesday works.');
+	for (const status of ['canceled', 'done', 'paused', 'expired', 'draft']) {
+		const r = fresh({ status });
+		assert.equal(r.errand_patch.pending_text, undefined, status);
+		assert.equal(r.send_text, undefined, status);
+	}
+	assert.equal(fresh({ pending_text: 'an older message waits' }).errand_patch.pending_text, undefined);
+	assert.equal(readWriter({ out: { action: 'reply', text: 'ok', confidence: 0.9 }, work: work(), errand: errand(), state: { paused: true }, settings, now: NOON, errands: [] }).errand_patch.pending_text, undefined);
+	assert.match(readWriter({ out: { action: 'reply', text: 'ok', confidence: 0.9 }, work: work(), errand: null, state: {}, settings, now: NOON, errands: [] }).owner_text, /is gone/);
+	const first = readWriter({ out: { action: 'reply', text: 'Can I book?', confidence: 0.9 }, work: work({ purpose: 'first' }), errand: errand({ status: 'draft' }), state: {}, settings, now: NOON, errands: [] });
+	assert.match(first.errand_patch.pending_text, /Can I book/);
+});
