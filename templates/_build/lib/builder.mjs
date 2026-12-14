@@ -252,3 +252,103 @@ export function ifTrue(expression) {
 		options: {},
 	};
 }
+
+/* ------------------------------------------------------------ Data Table helpers (node version 1.1) */
+
+const tableRef = (name) => ({ __rl: true, mode: 'name', value: name });
+const columnType = { string: 'string', number: 'number', boolean: 'boolean', date: 'dateTime' };
+const eqFilter = (key, value) => ({ keyName: key, condition: 'eq', keyValue: value });
+
+/** Creates a table when it is missing. `columns` is [[name, type]]. */
+export function dtCreate(table, columns) {
+	return {
+		resource: 'table',
+		operation: 'create',
+		tableName: table,
+		columns: { column: columns.map(([name, type]) => ({ name, type })) },
+		options: { createIfNotExists: true },
+	};
+}
+
+/** Reads rows. `where` is [[column, expression]] joined by AND; `limit` of 0 reads every row. */
+export function dtGet(table, where = [], { limit = 1 } = {}) {
+	return {
+		resource: 'row',
+		operation: 'get',
+		dataTableId: tableRef(table),
+		matchType: 'allConditions',
+		filters: { conditions: where.map(([key, value]) => eqFilter(key, value)) },
+		...(limit === 0 ? { returnAll: true } : { returnAll: false, limit, orderBy: false }),
+	};
+}
+
+/** Defines the column mapping shared by upsert and insert. `columns` is [[name, type, expression]]. */
+function mapping(columns) {
+	return {
+		mappingMode: 'defineBelow',
+		value: Object.fromEntries(columns.map(([name, , value]) => [name, value])),
+		matchingColumns: [],
+		schema: columns.map(([name, type]) => ({
+			id: name,
+			displayName: name,
+			required: false,
+			defaultMatch: false,
+			display: true,
+			type: columnType[type] ?? type,
+			canBeUsedToMatch: true,
+		})),
+	};
+}
+
+/** Updates the row where `key` equals the expression, or adds it. Only the columns given are written. */
+export function dtUpsert(table, key, keyExpression, columns) {
+	return {
+		resource: 'row',
+		operation: 'upsert',
+		dataTableId: tableRef(table),
+		matchType: 'allConditions',
+		filters: { conditions: [eqFilter(key, keyExpression)] },
+		columns: mapping(columns),
+		options: {},
+	};
+}
+
+/** Adds a row. */
+export function dtInsert(table, columns) {
+	return { resource: 'row', operation: 'insert', dataTableId: tableRef(table), columns: mapping(columns), options: {} };
+}
+
+/** Deletes the rows where `column` is before `expression` (a date). */
+export function dtDeleteOlder(table, column, expression) {
+	return {
+		resource: 'row',
+		operation: 'deleteRows',
+		dataTableId: tableRef(table),
+		matchType: 'allConditions',
+		filters: { conditions: [{ keyName: column, condition: 'lt', keyValue: expression }] },
+	};
+}
+
+/* ------------------------------------------------------------ Turbo Notify node helpers */
+
+/** The number picker as the existing templates set it: by id, from an expression. */
+export const numberRef = (expression) => ({ __rl: true, mode: 'id', value: expression });
+
+/** A plain text send to a phone, with an idempotency key built from an expression. */
+export function sendText({ number, phone, text, key }) {
+	return {
+		resource: 'message',
+		operation: 'sendText',
+		number: numberRef(number),
+		recipientType: 'phone',
+		phoneNumber: phone,
+		text,
+		options: { idempotencyKey: key },
+	};
+}
+
+/** Source of a Code node from pure functions: each is embedded as text, so what is tested is what ships. */
+export function codeSource(functions, body) {
+	const defs = functions.map((fn) => `const ${fn.name} = ${fn.toString()};`).join('\n\n');
+	return `${defs}\n\n${body}\n`;
+}

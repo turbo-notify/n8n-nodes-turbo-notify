@@ -139,3 +139,29 @@ test('commands: names in both languages, a target phone, and anything else is no
 	assert.equal(parseCommand('pause please').command, 'none');
 	assert.deepEqual(parseCommand('/launch'), { command: 'unknown', name: 'launch' });
 });
+
+test('egress compares each public number on its own, with or without the country code', () => {
+	const rows = [{ title: 'Phone', text: 'Sales: +1 555 123 4567. Support: +1 555 765 4321.', public: true, sample: false }];
+	const ask = (text) => egress({ text, phone: '', knowledge: rows, settings: { business_facts: '' } });
+	assert.equal(ask('Call 555 123 4567').ok, true, 'the public number without its country code');
+	assert.equal(ask('Call +1 555 123 4567').ok, true);
+	assert.equal(ask('Call 555 123 7654').ok, false, 'digits glued from two different public numbers are not a public number');
+	assert.equal(ask('Call 123 4567 765').ok, false, 'a run crossing the end of one number and the start of the next');
+});
+
+test('egress reads digits of any script, across separators that are not letters', () => {
+	const ask = (text) => egress({ text, phone: '', knowledge: [], settings: { business_facts: '' } });
+	assert.equal(ask('Ligue \u0665\u0665\u0665-\u0669\u0668\u0667-\u0666\u0665\u0664\u0663').ok, false, 'Arabic-Indic');
+	assert.equal(ask('Ligue \u0969\u096b\u096b \u0969\u096b\u096b \u0969\u096b\u096b\u096b').ok, false, 'Devanagari');
+	assert.equal(ask('Ligue \uff15\uff15\uff15\uff19\uff18\uff17\uff16\uff15\uff14\uff13').ok, false, 'full width');
+	assert.equal(ask('Call 5 5 5 \u00b7 9 8 7 \u00b7 6 5 4 3').ok, false, 'spaced digits and a middle dot');
+	assert.equal(ask('Order 12345 shipped, 6 items, 2 boxes').ok, true, 'short numbers are fine');
+});
+
+test('egress catches a short private row and a private title', () => {
+	const rows = [{ title: 'Supplier discount tiers', text: 'Net 30, 12% off.', public: false, sample: false }, { title: 'Cheap', text: 'We pay Acme Supply 4.20 per unit.', public: false, sample: false }];
+	const ask = (text) => egress({ text, phone: '', knowledge: rows, settings: { business_facts: '' } });
+	assert.equal(ask('we pay Acme Supply 4.20 per unit, so...').ok, false, 'a private row shorter than a window is caught whole');
+	assert.equal(ask('Ask about our supplier discount tiers').ok, false, 'a private title is not repeated');
+	assert.equal(ask('We offer net 30').ok, true, 'a fragment shorter than 12 characters is not a leak');
+});

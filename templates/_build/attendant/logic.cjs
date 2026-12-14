@@ -186,32 +186,72 @@ function egress(input) {
 	const out = String(text || '').trim();
 	if (!out) return { ok: false, reason: 'the answer is empty' };
 	if (out.length > 1500) return { ok: false, reason: 'the answer is too long for a chat message' };
-	const squash = (value) =>
-		String(value || '')
-			.normalize('NFKC')
-			.replace(/[​-‏⁠﻿]/g, '')
-			.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660));
+	// Any Unicode decimal digit becomes 0 to 9, and invisible characters disappear, before anything is looked for.
+	// A Unicode digit set is a run of ten starting at a zero, so the value is the distance from the start of its run.
+	const squash = (value) => {
+		const isDigit = (cp) => /^\p{Nd}$/u.test(String.fromCodePoint(cp));
+		return Array.from(String(value || '').normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g, ''))
+			.map((c) => {
+				const cp = c.codePointAt(0);
+				if (!isDigit(cp)) return c;
+				let first = cp;
+				while (isDigit(first - 1)) first -= 1;
+				return String((cp - first) % 10);
+			})
+			.join('');
+	};
 	const flat = squash(out);
 	if (/sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key/i.test(flat)) {
 		return { ok: false, reason: 'the answer looks like it carries a credential' };
 	}
-	const digitsOf = (value) => squash(value).replace(/\D/g, '');
+	// Numbers: digits separated by at most three characters that are not letters or digits form one run.
+	const numbersIn = (value) => {
+		const found = [];
+		const chars = Array.from(squash(value));
+		let digits = '';
+		let gap = 0;
+		const flush = () => {
+			if (digits.length >= 8) found.push(digits);
+			digits = '';
+			gap = 0;
+		};
+		for (const c of chars) {
+			if (/[0-9]/.test(c)) {
+				digits += c;
+				gap = 0;
+			} else if (digits && gap < 3 && !/[\p{L}]/u.test(c)) {
+				gap += 1;
+			} else {
+				flush();
+			}
+		}
+		flush();
+		return found;
+	};
 	const publicRows = (knowledge || []).filter((row) => row && row.public === true && row.sample !== true);
-	const publicDigits = digitsOf(
-		publicRows.map((row) => row.title + ' ' + row.text).join(' ') + ' ' + String(settings.business_facts || '') + ' ' + String(phone || ''),
-	);
-	const runs = flat.match(/\+?\d[\d\s().-]{6,}\d/g) || [];
-	for (const run of runs) {
-		const d = digitsOf(run);
-		if (d.length >= 8 && !publicDigits.includes(d)) return { ok: false, reason: 'the answer holds a phone number that is not public' };
+	const known = [];
+	for (const row of publicRows) known.push(...numbersIn(row.title + ' ' + row.text));
+	known.push(...numbersIn(settings.business_facts), ...numbersIn(phone));
+	for (const run of numbersIn(out)) {
+		// The same number, or the same number with or without its country code.
+		const allowed = known.some((k) => k === run || (Math.min(k.length, run.length) >= 8 && (k.endsWith(run) || run.endsWith(k))));
+		if (!allowed) return { ok: false, reason: 'the answer holds a phone number that is not public' };
 	}
-	const compact = (value) => squash(value).toLowerCase().replace(/\s+/g, ' ');
+	const compact = (value) =>
+		squash(value)
+			.toLowerCase()
+			.replace(/[^\p{L}\p{N}]+/gu, ' ')
+			.trim();
 	const haystack = compact(out);
 	for (const row of knowledge || []) {
 		if (!row || row.public === true) continue;
-		const secret = compact(row.text);
-		for (let i = 0; i + 30 <= secret.length; i += 10) {
-			if (haystack.includes(secret.slice(i, i + 30))) return { ok: false, reason: 'the answer repeats text that is not public' };
+		for (const piece of [row.text, row.title]) {
+			const secret = compact(piece);
+			if (secret.length < 12) continue;
+			const window = Math.min(30, secret.length);
+			for (let i = 0; i + window <= secret.length; i += Math.max(1, Math.floor(window / 3))) {
+				if (haystack.includes(secret.slice(i, i + window))) return { ok: false, reason: 'the answer repeats text that is not public' };
+			}
 		}
 	}
 	if (/turbo\s*notify/i.test(flat) && /\b(plan|plano|quota|cota|limit|limite|upgrade|pric|pre[cç]o)/i.test(flat)) {
