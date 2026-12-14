@@ -40,9 +40,9 @@ function assertStatus(status) {
 
 /** A short code an owner can type: four characters without look-alikes, derived from a seed so a retry gives the same code. */
 function makeCode(seed, taken) {
-	const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-	let hash = 2166136261;
-	for (const ch of String(seed)) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+	const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ' + '2345' + '6789';
+	let hash = 0x811c9dc5;
+	for (const ch of String(seed)) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x1000193) >>> 0;
 	const used = new Set((taken || []).map((c) => String(c).toUpperCase()));
 	for (let attempt = 0; attempt < 5000; attempt += 1) {
 		let value = (hash + attempt * 40503) >>> 0;
@@ -182,7 +182,7 @@ function egressPersonal(input) {
 	if (out.length > 900) return { ok: false, reason: 'the message is too long for a chat message' };
 	// Any Unicode decimal digit becomes 0 to 9 and invisible characters disappear before anything is looked for.
 	const isDigit = (cp) => /^\p{Nd}$/u.test(String.fromCodePoint(cp));
-	const flat = Array.from(out.normalize('NFKC').replace(/[​-‏⁠﻿­]/g, ''))
+	const flat = Array.from(out.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, ''))
 		.map((c) => {
 			const cp = c.codePointAt(0);
 			if (!isDigit(cp)) return c;

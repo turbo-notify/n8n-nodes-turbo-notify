@@ -114,7 +114,8 @@ export default async function scenario(t) {
 		assert.match(execution.error?.message ?? '', /owner_phone is not a real number yet/);
 		assert.match(execution.error?.message ?? '', /owner_name is still the sample/);
 		assert.count(await sendsSince(mark), 0);
-		await configure({ owner_phone: OWNER, owner_name: 'Ana' });
+		// The scenario runs on the real clock: an empty night window (from == until) keeps every step independent of the hour.
+		await configure({ owner_phone: OWNER, owner_name: 'Ana', night_from: '22:00', night_until: '22:00' });
 	});
 
 	// ---------------------------------------------------------------- the card
@@ -349,7 +350,7 @@ export default async function scenario(t) {
 		await t.run('Every 15 minutes');
 		assert.count(await sendsSince(again), 0, 'a second tick sends nothing more');
 		await turn(await ownerSays(`/cancelar ${c}`), { models: 0 });
-		await configure({ night_from: '22:00', night_until: '07:00' });
+		await configure({ night_from: '22:00', night_until: '22:00' });
 	});
 
 	await t.step('at most N first contacts a day, and L0 never sends', async () => {
@@ -359,7 +360,7 @@ export default async function scenario(t) {
 		const refused = await sendIt(c);
 		assert.equal(textsTo(refused.sends, '+5511977770061'), []);
 		assert.match(toOwner(refused.sends)[0], /limit of first contacts for today/);
-		await configure({ max_first_contacts_per_day: 5, autonomy: 'L0' });
+		await configure({ max_first_contacts_per_day: 50, autonomy: 'L0' });
 		await t.tables.update('errands', { code: c }, { autonomy: 'L0' });
 		const l0 = await sendIt(c);
 		assert.equal(textsTo(l0.sends, '+5511977770061'), []);
@@ -374,7 +375,7 @@ export default async function scenario(t) {
 		t.llm.script(reply('Is the medicine in stock?'));
 		const first = await turn(await ownerSays(`/ok ${c}`), { models: 1 });
 		const toPharmacy = textsTo(first.sends, '+5511977770062');
-		assert.count(toPharmacy, 1, 'the first message left without /enviar');
+		assert.count(toPharmacy, 1, `the first message left without /enviar (owner got: ${toOwner(first.sends).join(' | ')})`);
 		assert.match(toPharmacy[0], /^Hello, I am the personal assistant of Ana/);
 		assert.subset(await errand(c), { status: 'contacting', pending_text: '' });
 		t.llm.script(reply('Thank you, I will pass it on.'));
