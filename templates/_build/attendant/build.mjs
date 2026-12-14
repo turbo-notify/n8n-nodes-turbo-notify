@@ -189,8 +189,11 @@ const contact = $('Read the contact').item.json || {};
 const paused = $('Read the global pause').item.json || {};
 const knowledge = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);
 const now = new Date();
-const readFailed = !!message.error && !e.preview && !e.transcript;
-const text = String((message.error ? '' : message.text) || e.transcript || e.preview || '').trim();
+// Only a text message has text of its own. A voice note is read through its transcript; an image, a file or a sticker
+// is not read at all, and the contact gets the fixed unsupported reply.
+const isText = e.content_type === 'text' || e.content_type === '';
+const readFailed = isText && !!message.error && !e.preview;
+const text = String(isText ? ((message.error ? '' : message.text) || e.preview || '') : (e.transcript || '')).trim();
 let turn;
 if (paused.paused === true) turn = { action: 'silent', reason: 'the assistant is paused for everyone' };
 else if (readFailed) turn = { action: 'handoff', reason: 'the message could not be read' };
