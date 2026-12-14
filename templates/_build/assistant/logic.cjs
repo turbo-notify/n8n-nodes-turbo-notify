@@ -286,7 +286,8 @@ function decide(input) {
 
 	if (role === 'console') {
 		// The own chat is the connected number: a console event from any other number is not the owner.
-		if (settings && settings.owner_phone && digits(e.from_number) !== digits(settings.owner_phone)) return none('a message in the own chat of a number that is not owner_phone');
+		const ownerDigits = digits(settings && settings.owner_phone);
+		if (!ownerDigits || digits(e.from_number) !== ownerDigits) return none('a message in the own chat of a number that is not owner_phone');
 		const text = readable.trim();
 		if (!text) return none('an empty message in the own chat');
 		const cmd = parseOwner(text);

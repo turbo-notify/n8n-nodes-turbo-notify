@@ -310,3 +310,9 @@ test('review round 1: a clock item is dropped when the errand changed after the 
 	assert.equal(confirmClock({ ...nudge, now: NOON }, { ...rows[nudge.code], status: 'paused' }, {}), null);
 	assert.equal(confirmClock({ ...expire, now: NOON }, { ...rows[expire.code], status: 'done' }, {}), null);
 });
+
+test('the own chat is never the owner when owner_phone is missing (fails closed)', () => {
+	const e = ev({ preview: 'Book me a table' });
+	assert.equal(decide({ e, role: 'console', errands: [], state: {}, settings: { ...settings, owner_phone: '' }, now: NOON }).action, 'none');
+	assert.equal(decide({ e, role: 'console', errands: [], state: {}, settings: {}, now: NOON }).action, 'none');
+});
