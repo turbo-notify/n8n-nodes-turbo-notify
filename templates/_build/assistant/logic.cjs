@@ -228,7 +228,7 @@ function egressPersonal(input) {
 		return { ok: false, reason: 'the message holds a number that you did not allow to share' };
 	}
 	for (const mail of lower.match(/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}-]+(?:\s?(?:\.|\(dot\)|\[\.\]|\sdot\s)\s?[\p{L}\p{N}-]+)+/gu) || []) {
-		if (!allowedText(mail.replace(/\s/g, ''))) return { ok: false, reason: 'the message holds an e-mail address that you did not allow to share' };
+		if (!allowedText(mail.replace(/\s/g, '').replace(/\(at\)|\[at\]/g, '@').replace(/\[\.\]|\(dot\)/g, '.'))) return { ok: false, reason: 'the message holds an e-mail address that you did not allow to share' };
 	}
 	const links = [...(lower.match(/(?:https?:\/\/|hxxps?:\/\/|www\.)\S+/g) || []), ...(lower.match(/\b[a-z0-9-]{2,}(?:\s?(?:\.|\[\.\]|\(dot\)|\sdot\s)\s?[a-z0-9-]{2,})*\s?(?:\.|\[\.\]|\(dot\)|\sdot\s)\s?(?:com|net|org|io|br|me|co|app|dev|xyz|info|link|ly|gl|to)\b(?:\/\S*)?/g) || [])];
 	for (const link of links) {
