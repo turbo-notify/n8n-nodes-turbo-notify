@@ -51,7 +51,8 @@ function classify(n, settings) {
 	if (n.group_id) return { role: 'ignore', why: 'group message' };
 	const from = digits(n.from_number);
 	const to = digits(n.to_number);
-	const admins = list(settings.admin_phones);
+	// owner_phone receives the alerts, so a reply from it (for example /devolver) is the owner's, not a contact's.
+	const admins = [...list(settings.admin_phones), ...list(settings.owner_phone)];
 	const ignored = list(settings.ignore_phones);
 	if (n.origin === 'native' && from && from === to) return { role: 'console', phone: '+' + from, why: '' };
 	if (n.direction === 'outbound') {
@@ -121,7 +122,7 @@ function retrieve(question, rows, limit) {
  * conversation options; it never changes who somebody is.
  */
 function gate(input) {
-	const { text, contact, settings, now } = input;
+	const { text, contact, settings, now, globalPaused, readFailed, noText, recheck } = input;
 	const norm = (value) => String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 	const words = (value) => String(value || '').split(',').map(norm).filter(Boolean);
 	const said = norm(text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -136,9 +137,16 @@ function gate(input) {
 	}
 	if (words(settings.optout_words).includes(said)) return { action: 'stop', reason: 'the contact asked to stop' };
 	if (contact && contact.paused === true) return { action: 'silent', reason: 'the contact is paused by the business' };
+	// The pause for everyone comes AFTER the contact's own consent, so STOP and START still work while it is on.
+	if (globalPaused === true) return { action: 'silent', reason: 'the assistant is paused for everyone' };
 	if (humanUntil && humanUntil.getTime() > now.getTime()) {
 		return { action: 'silent', reason: 'a person is handling this chat until ' + humanUntil.toISOString() };
 	}
+	// A second look after the model worked: only consent and silence are asked again.
+	if (recheck === true) return { action: 'ai', reason: '' };
+	// A message with nothing to read is answered only when nothing above says to stay silent.
+	if (readFailed === true) return { action: 'handoff', reason: 'the message could not be read' };
+	if (noText === true) return { action: 'fixed', reply: String(settings.unsupported_reply || ''), reason: 'a message with no readable text' };
 	if (words(settings.handoff_words).some((word) => word && said.includes(word))) {
 		return { action: 'handoff', reason: 'the contact used a word that needs a person' };
 	}
@@ -164,7 +172,10 @@ function gate(input) {
 		};
 		const days = String(settings.open_days || '1,2,3,4,5,6,7').split(',').map((d) => Number(d.trim()));
 		const weekday = local.getUTCDay() === 0 ? 7 : local.getUTCDay();
-		const within = days.includes(weekday) && minutes >= toMinutes(open) && minutes < toMinutes(close);
+		const from = toMinutes(open);
+		const until = toMinutes(close);
+		const inside = from < until ? minutes >= from && minutes < until : minutes >= from || minutes < until;
+		const within = days.includes(weekday) && inside;
 		if (!within && String(settings.after_hours_reply || '').trim()) {
 			return { action: 'fixed', reply: String(settings.after_hours_reply), reason: 'outside business hours' };
 		}

@@ -363,7 +363,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForAllItems",
-				"jsCode": "// Accounting is mandatory: an answer or an alert that did not reach its recipient fails the run, so the error workflow sees it.\nlet accounts = [];\ntry { accounts = $('Account for the event').all(); } catch (error) { /* every event of this run was a repeat or ignored: nothing was sent */ }\nconst failed = accounts.map((item) => item.json.failed).filter(Boolean);\nif (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));\nreturn [{ json: { handled: accounts.length } }];\n"
+				"jsCode": "// Accounting is mandatory: an answer or an alert that did not reach its recipient fails the run, so the error workflow sees it.\nlet accounts = [];\n// One run of the account node per event: read every run, not only the last one.\nfor (let run = 0; run < 5000; run += 1) {\n  try { accounts.push(...$('Account for the event').all(0, run)); } catch (error) { break; }\n}\nconst failed = accounts.map((item) => item.json.failed).filter(Boolean);\nif (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));\nreturn [{ json: { handled: accounts.length } }];\n"
 			},
 			"id": "627ccba6-afcb-41f9-8bd2-fb6e1ec8b7e7",
 			"name": "Fail the run if a send failed",
@@ -502,7 +502,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "const classify = function classify(n, settings) {\n\tconst digits = (value) => String(value || '').replace(/\\D/g, '');\n\tconst list = (value) => String(value || '').split(',').map(digits).filter(Boolean);\n\tconst messageTypes = ['message.received', 'message.replied', 'message.sent'];\n\tif (!messageTypes.includes(n.event_type)) return { role: 'ignore', why: 'not a message event' };\n\tif (n.group_id) return { role: 'ignore', why: 'group message' };\n\tconst from = digits(n.from_number);\n\tconst to = digits(n.to_number);\n\tconst admins = list(settings.admin_phones);\n\tconst ignored = list(settings.ignore_phones);\n\tif (n.origin === 'native' && from && from === to) return { role: 'console', phone: '+' + from, why: '' };\n\tif (n.direction === 'outbound') {\n\t\tif (n.origin !== 'native') return { role: 'ignore', why: 'own message sent through the API' };\n\t\tif (!to) return { role: 'ignore', why: 'no recipient' };\n\t\tif (ignored.includes(to)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'takeover', phone: '+' + to, why: '' };\n\t}\n\tif (n.direction === 'inbound') {\n\t\tif (!from) return { role: 'ignore', why: 'no sender' };\n\t\tif (admins.includes(from)) return { role: 'admin', phone: '+' + from, why: '' };\n\t\tif (ignored.includes(from)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'contact', phone: '+' + from, why: '' };\n\t}\n\treturn { role: 'ignore', why: 'event not handled' };\n};\n\n// Decides who the event is from, by structured fields only. Nothing is sent or saved here.\nconst n = $('Loop over events').item.json;\nconst result = classify(n, $('Your settings').first().json);\nreturn { json: { ...n, ...result } };\n"
+				"jsCode": "const classify = function classify(n, settings) {\n\tconst digits = (value) => String(value || '').replace(/\\D/g, '');\n\tconst list = (value) => String(value || '').split(',').map(digits).filter(Boolean);\n\tconst messageTypes = ['message.received', 'message.replied', 'message.sent'];\n\tif (!messageTypes.includes(n.event_type)) return { role: 'ignore', why: 'not a message event' };\n\tif (n.group_id) return { role: 'ignore', why: 'group message' };\n\tconst from = digits(n.from_number);\n\tconst to = digits(n.to_number);\n\t// owner_phone receives the alerts, so a reply from it (for example /devolver) is the owner's, not a contact's.\n\tconst admins = [...list(settings.admin_phones), ...list(settings.owner_phone)];\n\tconst ignored = list(settings.ignore_phones);\n\tif (n.origin === 'native' && from && from === to) return { role: 'console', phone: '+' + from, why: '' };\n\tif (n.direction === 'outbound') {\n\t\tif (n.origin !== 'native') return { role: 'ignore', why: 'own message sent through the API' };\n\t\tif (!to) return { role: 'ignore', why: 'no recipient' };\n\t\tif (ignored.includes(to)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'takeover', phone: '+' + to, why: '' };\n\t}\n\tif (n.direction === 'inbound') {\n\t\tif (!from) return { role: 'ignore', why: 'no sender' };\n\t\tif (admins.includes(from)) return { role: 'admin', phone: '+' + from, why: '' };\n\t\tif (ignored.includes(from)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'contact', phone: '+' + from, why: '' };\n\t}\n\treturn { role: 'ignore', why: 'event not handled' };\n};\n\n// Decides who the event is from, by structured fields only. Nothing is sent or saved here.\nconst n = $('Loop over events').item.json;\nconst result = classify(n, $('Your settings').first().json);\nreturn { json: { ...n, ...result } };\n"
 			},
 			"id": "0bff370a-eba5-4f39-8c23-fa152dccbccd",
 			"name": "Classify the event",
@@ -845,7 +845,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "const stems = function stems(text) {\n\tconst filler = new Set(\n\t\t'a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e ou se me te lhe voce vcs eu nos the an of to in on at for with and or is are do does can how what when where which who i you we it my your our please por favor oi ola hello hi hey bom dia tarde noite good morning afternoon evening posso pode quero gostaria queria como qual quais quando onde'.split(' '),\n\t);\n\treturn String(text || '')\n\t\t.normalize('NFKD')\n\t\t.replace(/[̀-ͯ]/g, '')\n\t\t.toLowerCase()\n\t\t.split(/[^a-z0-9]+/)\n\t\t.filter((word) => word.length > 2 && !filler.has(word))\n\t\t.map((word) => word.slice(0, 4));\n};\n\nconst retrieve = function retrieve(question, rows, limit) {\n\tconst wanted = new Set(stems(question));\n\tif (wanted.size === 0) return [];\n\tconst scored = [];\n\tfor (const row of rows || []) {\n\t\tif (!row || row.public !== true || row.sample === true) continue;\n\t\tconst title = new Set(stems(row.title));\n\t\tconst body = new Set(stems(row.text));\n\t\tlet score = 0;\n\t\tfor (const word of wanted) {\n\t\t\tif (title.has(word)) score += 2;\n\t\t\tif (body.has(word)) score += 1;\n\t\t}\n\t\tif (score > 0) scored.push({ title: String(row.title), text: String(row.text), score });\n\t}\n\tscored.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));\n\treturn scored.slice(0, limit || 3);\n};\n\nconst gate = function gate(input) {\n\tconst { text, contact, settings, now } = input;\n\tconst norm = (value) => String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();\n\tconst words = (value) => String(value || '').split(',').map(norm).filter(Boolean);\n\tconst said = norm(text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\\s+/g, ' ').trim();\n\t// `status` is the contact's own consent (active or stopped) and only the contact changes it. A pause by the\n\t// business and the hold while a person writes are separate columns, so no command or takeover can undo an opt out.\n\tconst state = contact && contact.status ? String(contact.status) : 'active';\n\tconst humanUntil = contact && contact.human_until ? new Date(contact.human_until) : null;\n\n\tif (state === 'stopped') {\n\t\tif (words(settings.optin_words).includes(said)) return { action: 'resume', reason: 'the contact asked to start again' };\n\t\treturn { action: 'silent', reason: 'the contact asked to stop' };\n\t}\n\tif (words(settings.optout_words).includes(said)) return { action: 'stop', reason: 'the contact asked to stop' };\n\tif (contact && contact.paused === true) return { action: 'silent', reason: 'the contact is paused by the business' };\n\tif (humanUntil && humanUntil.getTime() > now.getTime()) {\n\t\treturn { action: 'silent', reason: 'a person is handling this chat until ' + humanUntil.toISOString() };\n\t}\n\tif (words(settings.handoff_words).some((word) => word && said.includes(word))) {\n\t\treturn { action: 'handoff', reason: 'the contact used a word that needs a person' };\n\t}\n\n\tconst cap = Number(settings.max_ai_answers_per_day);\n\tif (cap > 0) {\n\t\tconst start = contact && contact.ai_window_start ? new Date(contact.ai_window_start) : null;\n\t\tconst inWindow = start && now.getTime() - start.getTime() < 24 * 3600 * 1000;\n\t\tif (inWindow && Number(contact.ai_answers || 0) >= cap) {\n\t\t\treturn { action: 'fixed', reply: String(settings.cap_reply || ''), reason: 'daily answer limit reached for this contact' };\n\t\t}\n\t}\n\n\tconst open = String(settings.open_from || '').trim();\n\tconst close = String(settings.open_until || '').trim();\n\tif (open && close) {\n\t\tconst offset = Number(settings.utc_offset_hours || 0);\n\t\tconst local = new Date(now.getTime() + offset * 3600 * 1000);\n\t\tconst minutes = local.getUTCHours() * 60 + local.getUTCMinutes();\n\t\tconst toMinutes = (hhmm) => {\n\t\t\tconst [h, m] = hhmm.split(':').map(Number);\n\t\t\treturn h * 60 + (m || 0);\n\t\t};\n\t\tconst days = String(settings.open_days || '1,2,3,4,5,6,7').split(',').map((d) => Number(d.trim()));\n\t\tconst weekday = local.getUTCDay() === 0 ? 7 : local.getUTCDay();\n\t\tconst within = days.includes(weekday) && minutes >= toMinutes(open) && minutes < toMinutes(close);\n\t\tif (!within && String(settings.after_hours_reply || '').trim()) {\n\t\t\treturn { action: 'fixed', reply: String(settings.after_hours_reply), reason: 'outside business hours' };\n\t\t}\n\t}\n\treturn { action: 'ai', reason: '' };\n};\n\n// The gate: decides what happens BEFORE any model is called. Text only picks among the contact's own options\n// (stop, start, ask for a person); it never changes who somebody is.\nconst settings = $('Your settings').first().json;\nconst e = $('Classify the event').item.json;\nconst message = $('Read the whole message').item.json;\nconst contact = $('Read the contact').item.json || {};\nconst paused = $('Read the global pause').item.json || {};\nconst knowledge = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);\nconst now = new Date();\n// Only a text message has text of its own. A voice note is read through its transcript; an image, a file or a sticker\n// is not read at all, and the contact gets the fixed unsupported reply.\nconst isText = e.content_type === 'text' || e.content_type === '';\nconst readFailed = isText && !!message.error && !e.preview;\nconst text = String(isText ? ((message.error ? '' : message.text) || e.preview || '') : (e.transcript || '')).trim();\nlet turn;\nif (paused.paused === true) turn = { action: 'silent', reason: 'the assistant is paused for everyone' };\nelse if (readFailed) turn = { action: 'handoff', reason: 'the message could not be read' };\nelse if (!text) turn = { action: 'fixed', reply: settings.unsupported_reply, reason: 'a message with no readable text' };\nelse turn = gate({ text, contact: contact.phone ? contact : null, settings, now });\nconst lines = $('Read the recent thread').all().map((item) => item.json).filter((row) => row && row.phone && row.at)\n  .sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-6)\n  .map((row) => 'Contact: ' + row.customer + '\\nAssistant: ' + row.assistant).join('\\n');\nconst hits = turn.action === 'ai' ? retrieve(text, knowledge, 3) : [];\nreturn { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn.reason || '', text, first_contact: !contact.phone, contact_name: contact.name || e.from_name || '', guidance: contact.guidance || '', ai_answers: Number(contact.ai_answers || 0), ai_window_start: contact.ai_window_start || '', thread: lines, knowledge: hits, now: now.toISOString() } };\n"
+				"jsCode": "const stems = function stems(text) {\n\tconst filler = new Set(\n\t\t'a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e ou se me te lhe voce vcs eu nos the an of to in on at for with and or is are do does can how what when where which who i you we it my your our please por favor oi ola hello hi hey bom dia tarde noite good morning afternoon evening posso pode quero gostaria queria como qual quais quando onde'.split(' '),\n\t);\n\treturn String(text || '')\n\t\t.normalize('NFKD')\n\t\t.replace(/[̀-ͯ]/g, '')\n\t\t.toLowerCase()\n\t\t.split(/[^a-z0-9]+/)\n\t\t.filter((word) => word.length > 2 && !filler.has(word))\n\t\t.map((word) => word.slice(0, 4));\n};\n\nconst retrieve = function retrieve(question, rows, limit) {\n\tconst wanted = new Set(stems(question));\n\tif (wanted.size === 0) return [];\n\tconst scored = [];\n\tfor (const row of rows || []) {\n\t\tif (!row || row.public !== true || row.sample === true) continue;\n\t\tconst title = new Set(stems(row.title));\n\t\tconst body = new Set(stems(row.text));\n\t\tlet score = 0;\n\t\tfor (const word of wanted) {\n\t\t\tif (title.has(word)) score += 2;\n\t\t\tif (body.has(word)) score += 1;\n\t\t}\n\t\tif (score > 0) scored.push({ title: String(row.title), text: String(row.text), score });\n\t}\n\tscored.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));\n\treturn scored.slice(0, limit || 3);\n};\n\nconst gate = function gate(input) {\n\tconst { text, contact, settings, now, globalPaused, readFailed, noText, recheck } = input;\n\tconst norm = (value) => String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();\n\tconst words = (value) => String(value || '').split(',').map(norm).filter(Boolean);\n\tconst said = norm(text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\\s+/g, ' ').trim();\n\t// `status` is the contact's own consent (active or stopped) and only the contact changes it. A pause by the\n\t// business and the hold while a person writes are separate columns, so no command or takeover can undo an opt out.\n\tconst state = contact && contact.status ? String(contact.status) : 'active';\n\tconst humanUntil = contact && contact.human_until ? new Date(contact.human_until) : null;\n\n\tif (state === 'stopped') {\n\t\tif (words(settings.optin_words).includes(said)) return { action: 'resume', reason: 'the contact asked to start again' };\n\t\treturn { action: 'silent', reason: 'the contact asked to stop' };\n\t}\n\tif (words(settings.optout_words).includes(said)) return { action: 'stop', reason: 'the contact asked to stop' };\n\tif (contact && contact.paused === true) return { action: 'silent', reason: 'the contact is paused by the business' };\n\t// The pause for everyone comes AFTER the contact's own consent, so STOP and START still work while it is on.\n\tif (globalPaused === true) return { action: 'silent', reason: 'the assistant is paused for everyone' };\n\tif (humanUntil && humanUntil.getTime() > now.getTime()) {\n\t\treturn { action: 'silent', reason: 'a person is handling this chat until ' + humanUntil.toISOString() };\n\t}\n\t// A second look after the model worked: only consent and silence are asked again.\n\tif (recheck === true) return { action: 'ai', reason: '' };\n\t// A message with nothing to read is answered only when nothing above says to stay silent.\n\tif (readFailed === true) return { action: 'handoff', reason: 'the message could not be read' };\n\tif (noText === true) return { action: 'fixed', reply: String(settings.unsupported_reply || ''), reason: 'a message with no readable text' };\n\tif (words(settings.handoff_words).some((word) => word && said.includes(word))) {\n\t\treturn { action: 'handoff', reason: 'the contact used a word that needs a person' };\n\t}\n\n\tconst cap = Number(settings.max_ai_answers_per_day);\n\tif (cap > 0) {\n\t\tconst start = contact && contact.ai_window_start ? new Date(contact.ai_window_start) : null;\n\t\tconst inWindow = start && now.getTime() - start.getTime() < 24 * 3600 * 1000;\n\t\tif (inWindow && Number(contact.ai_answers || 0) >= cap) {\n\t\t\treturn { action: 'fixed', reply: String(settings.cap_reply || ''), reason: 'daily answer limit reached for this contact' };\n\t\t}\n\t}\n\n\tconst open = String(settings.open_from || '').trim();\n\tconst close = String(settings.open_until || '').trim();\n\tif (open && close) {\n\t\tconst offset = Number(settings.utc_offset_hours || 0);\n\t\tconst local = new Date(now.getTime() + offset * 3600 * 1000);\n\t\tconst minutes = local.getUTCHours() * 60 + local.getUTCMinutes();\n\t\tconst toMinutes = (hhmm) => {\n\t\t\tconst [h, m] = hhmm.split(':').map(Number);\n\t\t\treturn h * 60 + (m || 0);\n\t\t};\n\t\tconst days = String(settings.open_days || '1,2,3,4,5,6,7').split(',').map((d) => Number(d.trim()));\n\t\tconst weekday = local.getUTCDay() === 0 ? 7 : local.getUTCDay();\n\t\tconst from = toMinutes(open);\n\t\tconst until = toMinutes(close);\n\t\tconst inside = from < until ? minutes >= from && minutes < until : minutes >= from || minutes < until;\n\t\tconst within = days.includes(weekday) && inside;\n\t\tif (!within && String(settings.after_hours_reply || '').trim()) {\n\t\t\treturn { action: 'fixed', reply: String(settings.after_hours_reply), reason: 'outside business hours' };\n\t\t}\n\t}\n\treturn { action: 'ai', reason: '' };\n};\n\n// The gate: decides what happens BEFORE any model is called. Text only picks among the contact's own options\n// (stop, start, ask for a person); it never changes who somebody is.\nconst settings = $('Your settings').first().json;\nconst e = $('Classify the event').item.json;\nconst message = $('Read the whole message').item.json;\nconst contact = $('Read the contact').item.json || {};\nconst paused = $('Read the global pause').item.json || {};\nconst knowledge = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);\nconst now = new Date();\n// Only a text message has text of its own. A voice note is read through its transcript; an image, a file or a sticker\n// is not read at all, and the contact gets the fixed unsupported reply.\nconst isText = e.content_type === 'text' || e.content_type === '';\nconst readFailed = isText && !!message.error && !e.preview;\nconst text = String(isText ? ((message.error ? '' : message.text) || e.preview || '') : (e.transcript || '')).trim();\nconst turn = gate({ text, contact: contact.phone ? contact : null, settings, now, globalPaused: paused.paused === true, readFailed, noText: !text });\nconst lines = $('Read the recent thread').all().map((item) => item.json).filter((row) => row && row.phone && row.at)\n  .sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-6)\n  .map((row) => 'Contact: ' + row.customer + '\\nAssistant: ' + row.assistant).join('\\n');\nconst hits = turn.action === 'ai' ? retrieve(text, knowledge, 3) : [];\nreturn { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn.reason || '', text, first_contact: Number(contact.ai_answers || 0) === 0, contact_name: contact.name || e.from_name || '', guidance: contact.guidance || '', ai_answers: Number(contact.ai_answers || 0), ai_window_start: contact.ai_window_start || '', thread: lines, knowledge: hits, now: now.toISOString() } };\n"
 			},
 			"id": "b241ecdb-dcab-41c9-83ec-c10d910cac09",
 			"name": "Decide the turn",
@@ -1520,8 +1520,76 @@
 		},
 		{
 			"parameters": {
+				"resource": "row",
+				"operation": "get",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "contacts"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": [
+						{
+							"keyName": "phone",
+							"condition": "eq",
+							"keyValue": "={{ $('Decide the turn').item.json.phone }}"
+						}
+					]
+				},
+				"returnAll": false,
+				"limit": 1,
+				"orderBy": false
+			},
+			"id": "fab2a872-aeba-4df4-812b-d90d314cc5e6",
+			"name": "Read the contact again",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				7488,
+				32
+			],
+			"executeOnce": true,
+			"alwaysOutputData": true
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "get",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "contacts"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": [
+						{
+							"keyName": "phone",
+							"condition": "eq",
+							"keyValue": "*"
+						}
+					]
+				},
+				"returnAll": false,
+				"limit": 1,
+				"orderBy": false
+			},
+			"id": "309bccca-e03a-482e-8b12-5ecd6a355f0e",
+			"name": "Read the global pause again",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				7800,
+				32
+			],
+			"executeOnce": true,
+			"alwaysOutputData": true
+		},
+		{
+			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "const egress = function egress(input) {\n\tconst { text, phone, knowledge, settings } = input;\n\tconst out = String(text || '').trim();\n\tif (!out) return { ok: false, reason: 'the answer is empty' };\n\tif (out.length > 1500) return { ok: false, reason: 'the answer is too long for a chat message' };\n\t// Any Unicode decimal digit becomes 0 to 9, and invisible characters disappear, before anything is looked for.\n\t// A Unicode digit set is a run of ten starting at a zero, so the value is the distance from the start of its run.\n\tconst squash = (value) => {\n\t\tconst isDigit = (cp) => /^\\p{Nd}$/u.test(String.fromCodePoint(cp));\n\t\treturn Array.from(String(value || '').normalize('NFKC').replace(/[\\u200b-\\u200f\\u2060\\ufeff]/g, ''))\n\t\t\t.map((c) => {\n\t\t\t\tconst cp = c.codePointAt(0);\n\t\t\t\tif (!isDigit(cp)) return c;\n\t\t\t\tlet first = cp;\n\t\t\t\twhile (isDigit(first - 1)) first -= 1;\n\t\t\t\treturn String((cp - first) % 10);\n\t\t\t})\n\t\t\t.join('');\n\t};\n\tconst flat = squash(out);\n\tif (/sk-[A-Za-z0-9_-]{16,}|Bearer\\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key/i.test(flat)) {\n\t\treturn { ok: false, reason: 'the answer looks like it carries a credential' };\n\t}\n\t// Numbers: digits separated by up to seven characters that are not letters or digits form one run. A wrong join only\n\t// refuses an answer (a handoff), a missed join would leak, so the limit is generous.\n\tconst numbersIn = (value) => {\n\t\tconst found = [];\n\t\tconst chars = Array.from(squash(value));\n\t\tlet digits = '';\n\t\tlet gap = 0;\n\t\tconst flush = () => {\n\t\t\tif (digits.length >= 8) found.push(digits);\n\t\t\tdigits = '';\n\t\t\tgap = 0;\n\t\t};\n\t\tfor (const c of chars) {\n\t\t\tif (/[0-9]/.test(c)) {\n\t\t\t\tdigits += c;\n\t\t\t\tgap = 0;\n\t\t\t} else if (digits && gap < 8 && !/[\\p{L}]/u.test(c)) {\n\t\t\t\tgap += 1;\n\t\t\t} else {\n\t\t\t\tflush();\n\t\t\t}\n\t\t}\n\t\tflush();\n\t\treturn found;\n\t};\n\tconst publicRows = (knowledge || []).filter((row) => row && row.public === true && row.sample !== true);\n\tconst known = [];\n\tfor (const row of publicRows) known.push(...numbersIn(row.title + ' ' + row.text));\n\tknown.push(...numbersIn(settings.business_facts), ...numbersIn(phone));\n\tfor (const run of numbersIn(out)) {\n\t\t// The same number, or the same number with or without its country code.\n\t\t// Only a country code (up to three digits) may be missing on one side.\n\t\tconst allowed = known.some((k) => k === run || (Math.min(k.length, run.length) >= 8 && Math.abs(k.length - run.length) <= 3 && (k.endsWith(run) || run.endsWith(k))));\n\t\tif (!allowed) return { ok: false, reason: 'the answer holds a phone number that is not public' };\n\t}\n\tconst compact = (value) =>\n\t\tsquash(value)\n\t\t\t.toLowerCase()\n\t\t\t.replace(/[^\\p{L}\\p{N}]+/gu, ' ')\n\t\t\t.trim();\n\tconst haystack = compact(out);\n\tfor (const row of knowledge || []) {\n\t\tif (!row || row.public === true) continue;\n\t\tfor (const piece of [row.text, row.title]) {\n\t\t\tconst secret = compact(piece);\n\t\t\tif (secret.length < 12) continue;\n\t\t\tconst window = Math.min(30, secret.length);\n\t\t\tfor (let i = 0; i + window <= secret.length; i += Math.max(1, Math.floor(window / 3))) {\n\t\t\t\tif (haystack.includes(secret.slice(i, i + window))) return { ok: false, reason: 'the answer repeats text that is not public' };\n\t\t\t}\n\t\t}\n\t}\n\tif (/turbo\\s*notify/i.test(flat) && /\\b(plan|plano|quota|cota|limit|limite|upgrade|pric|pre[cç]o)/i.test(flat)) {\n\t\treturn { ok: false, reason: 'the answer talks about the platform plan' };\n\t}\n\treturn { ok: true };\n};\n\n// Reads the writer's decision. Anything unclear, low in confidence or refused by the egress check becomes a handoff:\n// never silence, and never unchecked text sent to a contact.\nconst settings = $('Your settings').first().json;\nconst d = $('Decide the turn').item.json;\nconst knowledge = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);\nlet out = $json.output;\nif (typeof out === 'string') { try { out = JSON.parse(out.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (error) { out = null; } }\nlet action = 'handoff';\nlet text = '';\nlet reason = '';\nif ($json.error || !out || typeof out !== 'object') reason = 'the assistant did not return a readable decision';\nelse if (out.action === 'handoff') reason = String(out.reason || 'the assistant asked for a person');\nelse if (out.action !== 'reply' || typeof out.text !== 'string') reason = 'the assistant returned an unclear decision';\nelse if (typeof out.confidence !== 'number' || out.confidence < 0.6) reason = 'the assistant was not confident enough';\nelse {\n  text = out.text.trim();\n  if (d.first_contact && String(settings.ai_notice || '').trim()) text += '\\n\\n' + String(settings.ai_notice).trim();\n  const check = egress({ text, phone: d.phone, knowledge, settings });\n  if (check.ok) action = 'reply'; else { reason = 'blocked before sending: ' + check.reason; text = ''; }\n}\nconst inWindow = d.ai_window_start && new Date(d.now).getTime() - new Date(d.ai_window_start).getTime() < 24 * 3600 * 1000;\nreturn { json: { ...d, decision: action, answer: text, reason: reason || d.reason, ai_answers_next: inWindow ? d.ai_answers + 1 : 1, ai_window_next: inWindow ? d.ai_window_start : d.now } };\n"
+				"jsCode": "const gate = function gate(input) {\n\tconst { text, contact, settings, now, globalPaused, readFailed, noText, recheck } = input;\n\tconst norm = (value) => String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();\n\tconst words = (value) => String(value || '').split(',').map(norm).filter(Boolean);\n\tconst said = norm(text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\\s+/g, ' ').trim();\n\t// `status` is the contact's own consent (active or stopped) and only the contact changes it. A pause by the\n\t// business and the hold while a person writes are separate columns, so no command or takeover can undo an opt out.\n\tconst state = contact && contact.status ? String(contact.status) : 'active';\n\tconst humanUntil = contact && contact.human_until ? new Date(contact.human_until) : null;\n\n\tif (state === 'stopped') {\n\t\tif (words(settings.optin_words).includes(said)) return { action: 'resume', reason: 'the contact asked to start again' };\n\t\treturn { action: 'silent', reason: 'the contact asked to stop' };\n\t}\n\tif (words(settings.optout_words).includes(said)) return { action: 'stop', reason: 'the contact asked to stop' };\n\tif (contact && contact.paused === true) return { action: 'silent', reason: 'the contact is paused by the business' };\n\t// The pause for everyone comes AFTER the contact's own consent, so STOP and START still work while it is on.\n\tif (globalPaused === true) return { action: 'silent', reason: 'the assistant is paused for everyone' };\n\tif (humanUntil && humanUntil.getTime() > now.getTime()) {\n\t\treturn { action: 'silent', reason: 'a person is handling this chat until ' + humanUntil.toISOString() };\n\t}\n\t// A second look after the model worked: only consent and silence are asked again.\n\tif (recheck === true) return { action: 'ai', reason: '' };\n\t// A message with nothing to read is answered only when nothing above says to stay silent.\n\tif (readFailed === true) return { action: 'handoff', reason: 'the message could not be read' };\n\tif (noText === true) return { action: 'fixed', reply: String(settings.unsupported_reply || ''), reason: 'a message with no readable text' };\n\tif (words(settings.handoff_words).some((word) => word && said.includes(word))) {\n\t\treturn { action: 'handoff', reason: 'the contact used a word that needs a person' };\n\t}\n\n\tconst cap = Number(settings.max_ai_answers_per_day);\n\tif (cap > 0) {\n\t\tconst start = contact && contact.ai_window_start ? new Date(contact.ai_window_start) : null;\n\t\tconst inWindow = start && now.getTime() - start.getTime() < 24 * 3600 * 1000;\n\t\tif (inWindow && Number(contact.ai_answers || 0) >= cap) {\n\t\t\treturn { action: 'fixed', reply: String(settings.cap_reply || ''), reason: 'daily answer limit reached for this contact' };\n\t\t}\n\t}\n\n\tconst open = String(settings.open_from || '').trim();\n\tconst close = String(settings.open_until || '').trim();\n\tif (open && close) {\n\t\tconst offset = Number(settings.utc_offset_hours || 0);\n\t\tconst local = new Date(now.getTime() + offset * 3600 * 1000);\n\t\tconst minutes = local.getUTCHours() * 60 + local.getUTCMinutes();\n\t\tconst toMinutes = (hhmm) => {\n\t\t\tconst [h, m] = hhmm.split(':').map(Number);\n\t\t\treturn h * 60 + (m || 0);\n\t\t};\n\t\tconst days = String(settings.open_days || '1,2,3,4,5,6,7').split(',').map((d) => Number(d.trim()));\n\t\tconst weekday = local.getUTCDay() === 0 ? 7 : local.getUTCDay();\n\t\tconst from = toMinutes(open);\n\t\tconst until = toMinutes(close);\n\t\tconst inside = from < until ? minutes >= from && minutes < until : minutes >= from || minutes < until;\n\t\tconst within = days.includes(weekday) && inside;\n\t\tif (!within && String(settings.after_hours_reply || '').trim()) {\n\t\t\treturn { action: 'fixed', reply: String(settings.after_hours_reply), reason: 'outside business hours' };\n\t\t}\n\t}\n\treturn { action: 'ai', reason: '' };\n};\n\nconst egress = function egress(input) {\n\tconst { text, phone, knowledge, settings } = input;\n\tconst out = String(text || '').trim();\n\tif (!out) return { ok: false, reason: 'the answer is empty' };\n\tif (out.length > 1500) return { ok: false, reason: 'the answer is too long for a chat message' };\n\t// Any Unicode decimal digit becomes 0 to 9, and invisible characters disappear, before anything is looked for.\n\t// A Unicode digit set is a run of ten starting at a zero, so the value is the distance from the start of its run.\n\tconst squash = (value) => {\n\t\tconst isDigit = (cp) => /^\\p{Nd}$/u.test(String.fromCodePoint(cp));\n\t\treturn Array.from(String(value || '').normalize('NFKC').replace(/[\\u200b-\\u200f\\u2060\\ufeff]/g, ''))\n\t\t\t.map((c) => {\n\t\t\t\tconst cp = c.codePointAt(0);\n\t\t\t\tif (!isDigit(cp)) return c;\n\t\t\t\tlet first = cp;\n\t\t\t\twhile (isDigit(first - 1)) first -= 1;\n\t\t\t\treturn String((cp - first) % 10);\n\t\t\t})\n\t\t\t.join('');\n\t};\n\tconst flat = squash(out);\n\tif (/sk-[A-Za-z0-9_-]{16,}|Bearer\\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key/i.test(flat)) {\n\t\treturn { ok: false, reason: 'the answer looks like it carries a credential' };\n\t}\n\t// Numbers: digits separated by up to seven characters that are not letters or digits form one run. A wrong join only\n\t// refuses an answer (a handoff), a missed join would leak, so the limit is generous.\n\tconst numbersIn = (value) => {\n\t\tconst found = [];\n\t\tconst chars = Array.from(squash(value));\n\t\tlet digits = '';\n\t\tlet gap = 0;\n\t\tconst flush = () => {\n\t\t\tif (digits.length >= 8) found.push(digits);\n\t\t\tdigits = '';\n\t\t\tgap = 0;\n\t\t};\n\t\tfor (const c of chars) {\n\t\t\tif (/[0-9]/.test(c)) {\n\t\t\t\tdigits += c;\n\t\t\t\tgap = 0;\n\t\t\t} else if (digits && gap < 8 && !/[\\p{L}]/u.test(c)) {\n\t\t\t\tgap += 1;\n\t\t\t} else {\n\t\t\t\tflush();\n\t\t\t}\n\t\t}\n\t\tflush();\n\t\treturn found;\n\t};\n\tconst publicRows = (knowledge || []).filter((row) => row && row.public === true && row.sample !== true);\n\tconst known = [];\n\tfor (const row of publicRows) known.push(...numbersIn(row.title + ' ' + row.text));\n\tknown.push(...numbersIn(settings.business_facts), ...numbersIn(phone));\n\tfor (const run of numbersIn(out)) {\n\t\t// The same number, or the same number with or without its country code.\n\t\t// Only a country code (up to three digits) may be missing on one side.\n\t\tconst allowed = known.some((k) => k === run || (Math.min(k.length, run.length) >= 8 && Math.abs(k.length - run.length) <= 3 && (k.endsWith(run) || run.endsWith(k))));\n\t\tif (!allowed) return { ok: false, reason: 'the answer holds a phone number that is not public' };\n\t}\n\tconst compact = (value) =>\n\t\tsquash(value)\n\t\t\t.toLowerCase()\n\t\t\t.replace(/[^\\p{L}\\p{N}]+/gu, ' ')\n\t\t\t.trim();\n\tconst haystack = compact(out);\n\tfor (const row of knowledge || []) {\n\t\tif (!row || row.public === true) continue;\n\t\tfor (const piece of [row.text, row.title]) {\n\t\t\tconst secret = compact(piece);\n\t\t\tif (secret.length < 12) continue;\n\t\t\tconst window = Math.min(30, secret.length);\n\t\t\tfor (let i = 0; i + window <= secret.length; i += Math.max(1, Math.floor(window / 3))) {\n\t\t\t\tif (haystack.includes(secret.slice(i, i + window))) return { ok: false, reason: 'the answer repeats text that is not public' };\n\t\t\t}\n\t\t}\n\t}\n\tif (/turbo\\s*notify/i.test(flat) && /\\b(plan|plano|quota|cota|limit|limite|upgrade|pric|pre[cç]o)/i.test(flat)) {\n\t\treturn { ok: false, reason: 'the answer talks about the platform plan' };\n\t}\n\treturn { ok: true };\n};\n\n// Reads the writer's decision. Anything unclear, low in confidence or refused by the egress check becomes a handoff:\n// never silence, and never unchecked text sent to a contact.\nconst settings = $('Your settings').first().json;\nconst d = $('Decide the turn').item.json;\nconst written = $('Write the answer').first().json;\nconst again = $('Read the contact again').first().json || {};\nconst pausedAgain = $('Read the global pause again').first().json || {};\nconst knowledge = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);\nlet out = written.output;\nif (typeof out === 'string') { try { out = JSON.parse(out.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (error) { out = null; } }\nlet action = 'handoff';\nlet text = '';\nlet reason = '';\nconst still = gate({ text: '', contact: again.phone ? again : null, settings, now: new Date(), globalPaused: pausedAgain.paused === true, recheck: true });\nif (still.action !== 'ai') { action = 'skip'; reason = 'dropped after the model: ' + still.reason; }\nelse if (written.error || !out || typeof out !== 'object') reason = 'the assistant did not return a readable decision';\nelse if (out.action === 'handoff') reason = String(out.reason || 'the assistant asked for a person');\nelse if (out.action !== 'reply' || typeof out.text !== 'string') reason = 'the assistant returned an unclear decision';\nelse if (typeof out.confidence !== 'number' || out.confidence < 0.6) reason = 'the assistant was not confident enough';\nelse {\n  text = out.text.trim();\n  if (d.first_contact && String(settings.ai_notice || '').trim()) text += '\\n\\n' + String(settings.ai_notice).trim();\n  const check = egress({ text, phone: d.phone, knowledge, settings });\n  if (check.ok) action = 'reply'; else { reason = 'blocked before sending: ' + check.reason; text = ''; }\n}\nconst inWindow = d.ai_window_start && new Date(d.now).getTime() - new Date(d.ai_window_start).getTime() < 24 * 3600 * 1000;\nreturn { json: { ...d, decision: action, answer: text, reason: reason || d.reason, ai_answers_next: inWindow ? d.ai_answers + 1 : 1, ai_window_next: inWindow ? d.ai_window_start : d.now } };\n"
 			},
 			"id": "498fbe78-bd7b-4afa-8aaa-0f0bfa5f52b6",
 			"name": "Read the decision",
@@ -1559,6 +1627,30 @@
 							},
 							"renameOutput": true,
 							"outputKey": "Reply"
+						},
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "f590d4b3-debc-43d1-86bf-c345bbdaff92",
+										"leftValue": "={{ $json.decision }}",
+										"rightValue": "skip",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										}
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "No longer allowed"
 						}
 					]
 				},
@@ -2154,6 +2246,98 @@
 		},
 		{
 			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "413fe5d3-5f17-4bae-8f96-7cb786ceb65f",
+							"leftValue": "={{ $json.command === \"handback\" }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "316cd4d3-28cc-40c7-8ddd-45afb2a2e624",
+			"name": "Is it a hand back?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				4680,
+				-128
+			]
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "upsert",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "contacts"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": [
+						{
+							"keyName": "phone",
+							"condition": "eq",
+							"keyValue": "={{ $('Run the command').item.json.row_phone }}"
+						}
+					]
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"phone": "={{ $('Run the command').item.json.row_phone }}",
+						"paused": "={{ $('Run the command').item.json.row_paused }}"
+					},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "phone",
+							"displayName": "phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "paused",
+							"displayName": "paused",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "boolean",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "417ab104-acf4-48ba-87ca-b658dbbf0b64",
+			"name": "Save the pause change",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				5304,
+				-128
+			]
+		},
+		{
+			"parameters": {
 				"resource": "row",
 				"operation": "upsert",
 				"dataTableId": {
@@ -2581,7 +2765,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "// An unguessable name: the file is public to anyone who has the link, until your storage expires it.\nconst cfg = $('Your settings').first().json;\nconst name = 'v-' + String($json.audio_token).replace(/-/g, '') + '.mp3';\nreturn { json: { ...$('Read the decision').item.json, audio_name: name, put_url: String(cfg.audio_put_base_url).replace(/\\/+$/, '') + '/' + name, public_url: String(cfg.audio_public_base_url).replace(/\\/+$/, '') + '/' + name } };"
+				"jsCode": "// An unguessable name: the file is public to anyone who has the link, until your storage expires it.\nconst cfg = $('Your settings').first().json;\nif (!$json.audio_token) throw new Error('Enable the node \"Make an unguessable token\" together with this one, so every audio file has its own name.');\nconst name = 'v-' + String($json.audio_token).replace(/-/g, '') + '.mp3';\nreturn { json: { ...$('Read the decision').item.json, audio_name: name, put_url: String(cfg.audio_put_base_url).replace(/\\/+$/, '') + '/' + name, public_url: String(cfg.audio_public_base_url).replace(/\\/+$/, '') + '/' + name } };"
 			},
 			"id": "689af7ac-3bcd-40e8-87f2-41dacbcabc9e",
 			"name": "Name the audio file",
@@ -2706,7 +2890,8 @@
 			"parameters": {
 				"endpointUrl": "https://example.com/mcp",
 				"authentication": "none",
-				"include": "all",
+				"include": "selected",
+				"includeTools": [],
 				"options": {}
 			},
 			"id": "350cdfcf-9afe-4bcd-8a96-6d2e4e068ba9",
@@ -2895,7 +3080,9 @@
 			"position": [
 				936,
 				1344
-			]
+			],
+			"executeOnce": true,
+			"alwaysOutputData": true
 		},
 		{
 			"parameters": {},
@@ -3246,7 +3433,9 @@
 			"position": [
 				312,
 				1344
-			]
+			],
+			"executeOnce": true,
+			"alwaysOutputData": true
 		},
 		{
 			"parameters": {
@@ -3275,7 +3464,9 @@
 			"position": [
 				624,
 				1344
-			]
+			],
+			"executeOnce": true,
+			"alwaysOutputData": true
 		},
 		{
 			"parameters": {
@@ -3376,7 +3567,7 @@
 		{
 			"parameters": {
 				"content": "## 6. Check and send\n\nThe egress check runs on the text. Anything refused or unsure becomes a handover. The send has an idempotency key.",
-				"height": 452,
+				"height": 644,
 				"width": 1448,
 				"color": 7
 			},
@@ -3386,7 +3577,7 @@
 			"typeVersion": 1,
 			"position": [
 				7438,
-				114
+				-78
 			]
 		},
 		{
@@ -4284,6 +4475,28 @@
 			"main": [
 				[
 					{
+						"node": "Read the contact again",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read the contact again": {
+			"main": [
+				[
+					{
+						"node": "Read the global pause again",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read the global pause again": {
+			"main": [
+				[
+					{
 						"node": "Read the decision",
 						"type": "main",
 						"index": 0
@@ -4401,6 +4614,13 @@
 				],
 				[
 					{
+						"node": "Event done",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
 						"node": "Handover starts here",
 						"type": "main",
 						"index": 0
@@ -4511,7 +4731,7 @@
 			"main": [
 				[
 					{
-						"node": "Save the control change",
+						"node": "Is it a hand back?",
 						"type": "main",
 						"index": 0
 					}
@@ -4539,6 +4759,24 @@
 				]
 			]
 		},
+		"Is it a hand back?": {
+			"main": [
+				[
+					{
+						"node": "Save the control change",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Save the pause change",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
 		"Save the control change": {
 			"main": [
 				[
@@ -4555,6 +4793,17 @@
 				[
 					{
 						"node": "Event done",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Save the pause change": {
+			"main": [
+				[
+					{
+						"node": "Reply to the console",
 						"type": "main",
 						"index": 0
 					}

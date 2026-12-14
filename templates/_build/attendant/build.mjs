@@ -164,7 +164,10 @@ return $('Normalize the event').all();
 		mode: 'runOnceForAllItems',
 		jsCode: `// Accounting is mandatory: an answer or an alert that did not reach its recipient fails the run, so the error workflow sees it.
 let accounts = [];
-try { accounts = $('Account for the event').all(); } catch (error) { /* every event of this run was a repeat or ignored: nothing was sent */ }
+// One run of the account node per event: read every run, not only the last one.
+for (let run = 0; run < 5000; run += 1) {
+  try { accounts.push(...$('Account for the event').all(0, run)); } catch (error) { break; }
+}
 const failed = accounts.map((item) => item.json.failed).filter(Boolean);
 if (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));
 return [{ json: { handled: accounts.length } }];
@@ -212,16 +215,12 @@ const now = new Date();
 const isText = e.content_type === 'text' || e.content_type === '';
 const readFailed = isText && !!message.error && !e.preview;
 const text = String(isText ? ((message.error ? '' : message.text) || e.preview || '') : (e.transcript || '')).trim();
-let turn;
-if (paused.paused === true) turn = { action: 'silent', reason: 'the assistant is paused for everyone' };
-else if (readFailed) turn = { action: 'handoff', reason: 'the message could not be read' };
-else if (!text) turn = { action: 'fixed', reply: settings.unsupported_reply, reason: 'a message with no readable text' };
-else turn = gate({ text, contact: contact.phone ? contact : null, settings, now });
+const turn = gate({ text, contact: contact.phone ? contact : null, settings, now, globalPaused: paused.paused === true, readFailed, noText: !text });
 const lines = $('Read the recent thread').all().map((item) => item.json).filter((row) => row && row.phone && row.at)
   .sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-6)
   .map((row) => 'Contact: ' + row.customer + '\\nAssistant: ' + row.assistant).join('\\n');
 const hits = turn.action === 'ai' ? retrieve(text, knowledge, 3) : [];
-return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn.reason || '', text, first_contact: !contact.phone, contact_name: contact.name || e.from_name || '', guidance: contact.guidance || '', ai_answers: Number(contact.ai_answers || 0), ai_window_start: contact.ai_window_start || '', thread: lines, knowledge: hits, now: now.toISOString() } };`),
+return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn.reason || '', text, first_contact: Number(contact.ai_answers || 0) === 0, contact_name: contact.name || e.from_name || '', guidance: contact.guidance || '', ai_answers: Number(contact.ai_answers || 0), ai_window_start: contact.ai_window_start || '', thread: lines, knowledge: hits, now: now.toISOString() } };`),
 	}, [20.8, 2.6], { executeOnce: true });
 	wf.add('switch', 'Route the turn', switchOnString('={{ $json.route }}', [['ai', 'Answer with the assistant'], ['fixed', 'Fixed reply'], ['handoff', 'Needs a person'], ['stop', 'Contact stops'], ['resume', 'Contact starts again']], { fallback: 'Stay silent' }), [22.1, 2.6]);
 
@@ -269,19 +268,27 @@ return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn
 	}, [28.6, 2.6], { onError: 'continueRegularOutput' });
 	model('Writer model', [28.6, 3.8]);
 	wf.add('outputParserStructured', 'Decision format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'handoff'] }, text: { type: 'string' }, language: { type: 'string' }, confidence: { type: 'number' }, reason: { type: 'string' } }, required: ['action', 'text', 'confidence'] }) }, [29.9, 3.8]);
+	// The model takes seconds: consent and silence are read again AFTER it answered, and a turn that is no longer allowed is dropped.
+	wf.add('dataTable', 'Read the contact again', dtGet('contacts', [['phone', expr(`${decide}.phone`)]]), [31.2, 0.2], { executeOnce: true, alwaysOutputData: true });
+	wf.add('dataTable', 'Read the global pause again', dtGet('contacts', [['phone', '*']]), [32.5, 0.2], { executeOnce: true, alwaysOutputData: true });
 	wf.add('code', 'Read the decision', {
 		mode: 'runOnceForEachItem',
-		jsCode: codeSource([logic.egress], `// Reads the writer's decision. Anything unclear, low in confidence or refused by the egress check becomes a handoff:
+		jsCode: codeSource([logic.gate, logic.egress], `// Reads the writer's decision. Anything unclear, low in confidence or refused by the egress check becomes a handoff:
 // never silence, and never unchecked text sent to a contact.
 const settings = ${cfg};
 const d = ${decide};
+const written = $('Write the answer').first().json;
+const again = $('Read the contact again').first().json || {};
+const pausedAgain = $('Read the global pause again').first().json || {};
 const knowledge = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);
-let out = $json.output;
+let out = written.output;
 if (typeof out === 'string') { try { out = JSON.parse(out.replace(/^\`\`\`(?:json)?/i, '').replace(/\`\`\`$/, '').trim()); } catch (error) { out = null; } }
 let action = 'handoff';
 let text = '';
 let reason = '';
-if ($json.error || !out || typeof out !== 'object') reason = 'the assistant did not return a readable decision';
+const still = gate({ text: '', contact: again.phone ? again : null, settings, now: new Date(), globalPaused: pausedAgain.paused === true, recheck: true });
+if (still.action !== 'ai') { action = 'skip'; reason = 'dropped after the model: ' + still.reason; }
+else if (written.error || !out || typeof out !== 'object') reason = 'the assistant did not return a readable decision';
 else if (out.action === 'handoff') reason = String(out.reason || 'the assistant asked for a person');
 else if (out.action !== 'reply' || typeof out.text !== 'string') reason = 'the assistant returned an unclear decision';
 else if (typeof out.confidence !== 'number' || out.confidence < 0.6) reason = 'the assistant was not confident enough';
@@ -294,7 +301,7 @@ else {
 const inWindow = d.ai_window_start && new Date(d.now).getTime() - new Date(d.ai_window_start).getTime() < 24 * 3600 * 1000;
 return { json: { ...d, decision: action, answer: text, reason: reason || d.reason, ai_answers_next: inWindow ? d.ai_answers + 1 : 1, ai_window_next: inWindow ? d.ai_window_start : d.now } };`),
 	}, [31.2, 2.6]);
-	wf.add('switch', 'What did the assistant decide?', switchOnString('={{ $json.decision }}', [['reply', 'Reply']], { fallback: 'Needs a person' }), [32.5, 2.6]);
+	wf.add('switch', 'What did the assistant decide?', switchOnString('={{ $json.decision }}', [['reply', 'Reply'], ['skip', 'No longer allowed']], { fallback: 'Needs a person' }), [32.5, 2.6]);
 	wf.add('turboNotify', 'Send the answer', sendText({ number: expr(NUMBER), phone: expr(`${decision}.phone`), text: expr(`${decision}.answer`), key: expr(`'answer-' + ${decision}.event_id`) }), [33.8, 1.4], { onError: 'continueRegularOutput' });
 	wf.add('dataTable', 'Save the contact', dtUpsert('contacts', 'phone', expr(`${decision}.phone`), [
 		['phone', 'string', expr(`${decision}.phone`)], ['name', 'string', expr(`${decision}.contact_name`)],
@@ -350,6 +357,9 @@ return { json: out };`),
 	}, [18.2, 0]);
 	wf.add('switch', 'What did the command do?', switchOnString(expr('$json.control ? "control" : ($json.knowledge ? "knowledge" : ($json.reply ? "reply" : "nothing"))'), [['control', 'Changes a chat'], ['knowledge', 'Changes the knowledge'], ['reply', 'Only a reply']], { fallback: 'Not a command' }), [19.5, 0]);
 	wf.add('dataTable', 'Save the knowledge change', dtUpsert('knowledge', 'title', expr("$('Run the command').item.json.row_title"), [['title', 'string', expr("$('Run the command').item.json.row_title")], ['text', 'string', expr("$('Run the command').item.json.row_text")], ['public', 'boolean', expr("$('Run the command').item.json.row_public")], ['sample', 'boolean', false]]), [20.8, 0.8]);
+	wf.add('if', 'Is it a hand back?', ifTrue(expr('$json.command === "handback"')), [19.5, -0.8]);
+	// /pausar and /ativar change only the pause: a person's hold and the guidance of the chat are left as they are.
+	wf.add('dataTable', 'Save the pause change', dtUpsert('contacts', 'phone', expr("$('Run the command').item.json.row_phone"), [['phone', 'string', expr("$('Run the command').item.json.row_phone")], ['paused', 'boolean', expr("$('Run the command').item.json.row_paused")]]), [22.1, -0.8]);
 	wf.add('dataTable', 'Save the control change', dtUpsert('contacts', 'phone', expr("$('Run the command').item.json.row_phone"), [['phone', 'string', expr("$('Run the command').item.json.row_phone")], ['paused', 'boolean', expr("$('Run the command').item.json.row_paused")], ['human_until', 'date', expr("$('Run the command').item.json.row_hold_until")], ['guidance', 'string', expr("$('Run the command').item.json.row_guidance")]]), [20.8, -0.8]);
 	wf.add('turboNotify', 'Reply to the console', sendText({ number: expr(NUMBER), phone: expr("$('Run the command').item.json.phone"), text: expr("$('Run the command').item.json.reply"), key: expr("'console-' + $('Run the command').item.json.event_id") }), [22.1, 0], { onError: 'continueRegularOutput' });
 
@@ -428,6 +438,7 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 		mode: 'runOnceForEachItem',
 		jsCode: `// An unguessable name: the file is public to anyone who has the link, until your storage expires it.
 const cfg = ${cfg};
+if (!$json.audio_token) throw new Error('Enable the node "Make an unguessable token" together with this one, so every audio file has its own name.');
 const name = 'v-' + String($json.audio_token).replace(/-/g, '') + '.mp3';
 return { json: { ...${decision}, audio_name: name, put_url: String(cfg.audio_put_base_url).replace(/\\/+$/, '') + '/' + name, public_url: String(cfg.audio_public_base_url).replace(/\\/+$/, '') + '/' + name } };`,
 	}, [37.7, -1.8], { disabled: true });
@@ -465,7 +476,7 @@ return { json: { ...${decision}, audio_name: name, put_url: String(cfg.audio_put
 	wf.connect('Send the voice reply', 'Save the contact');
 
 	/* ---------------------------------------------------------------- optional: another MCP server as a read only source */
-	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'all', options: {} }, [27.3, 4.8], { disabled: true });
+	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: [], options: {} }, [27.3, 4.8], { disabled: true });
 	wf.connect('Other sources (MCP, read only)', 'Knowledge researcher', { type: 'ai_tool' });
 
 	/* ---------------------------------------------------------------- the daily record and report */
@@ -483,7 +494,7 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 	wf.add('turboNotify', 'Send the daily report', sendText({ number: 'main', phone: expr(`$('Your settings').first().json.owner_phone`), text: expr('$json.text'), key: expr("'report-' + $json.day") }), [5.2, 10.4]);
 	wf.connect('Every morning', 'Your settings');
 	wf.chain('Read the last outcomes', 'Count the last day', 'Send the daily report');
-	wf.add('dataTable', 'Forget old outcomes', dtDeleteOlder('outcomes', 'at', expr('new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString()')), [3.9, 8.4]);
+	wf.add('dataTable', 'Forget old outcomes', dtDeleteOlder('outcomes', 'at', expr('new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString()')), [3.9, 8.4], { executeOnce: true, alwaysOutputData: true });
 
 	/* ---------------------------------------------------------------- setup branch and cleanup */
 	wf.add('manualTrigger', 'Run once: set up the tables', {}, [0, 6]);
@@ -494,8 +505,8 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 	wf.chain('Run once: set up the tables', ...tables.map((t) => `Create the ${t} table`), 'Sample knowledge rows', 'Add the sample knowledge rows');
 
 	wf.add('scheduleTrigger', 'Every night', { rule: { interval: [{ field: 'days', daysInterval: 1, triggerAtHour: 3 }] } }, [0, 8.4]);
-	wf.add('dataTable', 'Forget old event ids', dtDeleteOlder('seen_events', 'seen_at', expr('new Date(Date.now() - 72 * 3600 * 1000).toISOString()')), [1.3, 8.4]);
-	wf.add('dataTable', 'Forget old conversation turns', dtDeleteOlder('thread', 'at', expr('new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()')), [2.6, 8.4]);
+	wf.add('dataTable', 'Forget old event ids', dtDeleteOlder('seen_events', 'seen_at', expr('new Date(Date.now() - 72 * 3600 * 1000).toISOString()')), [1.3, 8.4], { executeOnce: true, alwaysOutputData: true });
+	wf.add('dataTable', 'Forget old conversation turns', dtDeleteOlder('thread', 'at', expr('new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()')), [2.6, 8.4], { executeOnce: true, alwaysOutputData: true });
 	wf.chain('Every night', 'Forget old event ids', 'Forget old conversation turns', 'Forget old outcomes');
 
 	/* ---------------------------------------------------------------- wiring */
@@ -531,7 +542,7 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 	wf.chain('Save: contact stopped', 'Send the stop confirmation', 'Event done');
 	wf.chain('Save: contact started again', 'Send the welcome back', 'Event done');
 	wf.connect('Send the fixed reply', 'Event done');
-	wf.chain('Show typing', 'Research the question', 'Write the answer', 'Read the decision', 'What did the assistant decide?');
+	wf.chain('Show typing', 'Research the question', 'Write the answer', 'Read the contact again', 'Read the global pause again', 'Read the decision', 'What did the assistant decide?');
 	wf.connect('Orchestrator model', 'Research the question', { type: 'ai_languageModel' });
 	wf.connect('Knowledge researcher', 'Research the question', { type: 'ai_tool' });
 	wf.connect('Intent and language', 'Research the question', { type: 'ai_tool' });
@@ -541,16 +552,20 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 	wf.connect('Writer model', 'Write the answer', { type: 'ai_languageModel' });
 	wf.connect('Decision format', 'Write the answer', { type: 'ai_outputParser' });
 	wf.connect('What did the assistant decide?', 'Send the answer', { output: 0 });
-	wf.connect('What did the assistant decide?', 'Handover starts here', { output: 1 });
+	wf.connect('What did the assistant decide?', 'Event done', { output: 1 });
+	wf.connect('What did the assistant decide?', 'Handover starts here', { output: 2 });
 	wf.connect('Send the answer', 'Voice reply wanted?');
 	wf.chain('Save the contact', 'Save the thread', 'Event done');
 	wf.chain('Handover starts here', 'Hold the chat for a person', 'Tell the contact a person will answer', 'Alert the owner', 'Send the contact card to the owner', 'Event done');
 	wf.chain('Run the command', 'What did the command do?');
-	wf.connect('What did the command do?', 'Save the control change', { output: 0 });
+	wf.connect('What did the command do?', 'Is it a hand back?', { output: 0 });
+	wf.connect('Is it a hand back?', 'Save the control change', { output: 0 });
+	wf.connect('Is it a hand back?', 'Save the pause change', { output: 1 });
 	wf.connect('What did the command do?', 'Save the knowledge change', { output: 1 });
 	wf.connect('What did the command do?', 'Reply to the console', { output: 2 });
 	wf.connect('What did the command do?', 'Event done', { output: 3 });
 	wf.chain('Save the control change', 'Reply to the console', 'Event done');
+	wf.connect('Save the pause change', 'Reply to the console');
 	wf.chain('Save the knowledge change', 'Reply to the console');
 	wf.connect('Reply about the document', 'Event done');
 	wf.chain('Event done', 'Account for the event', 'Log the outcome', 'Loop over events');
@@ -562,12 +577,12 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 	wf.section('A person wrote', ['The assistant steps back from that chat for the hours you set.'], ['Pause while a person writes']);
 	wf.section('4. The gate', ['Code decides before any model: stopped, paused, a person, listed words, daily limit, opening hours.'], ['Read the contact', 'Read the global pause', 'Read the recent thread', 'Decide the turn', 'Route the turn']);
 	wf.section('5. Think', ['An orchestrator asks two read only specialists. A writer with no tools turns the notes into one decision.'], ['Show typing', 'Research the question', 'Orchestrator model', 'Knowledge researcher', 'Researcher model', 'Search the knowledge', 'Intent and language', 'Intent model', 'Write the answer', 'Writer model', 'Decision format', 'Other sources (MCP, read only)']);
-	wf.section('6. Check and send', ['The egress check runs on the text. Anything refused or unsure becomes a handover. The send has an idempotency key.'], ['Read the decision', 'What did the assistant decide?', 'Send the answer', 'Save the contact', 'Save the thread']);
+	wf.section('6. Check and send', ['The egress check runs on the text. Anything refused or unsure becomes a handover. The send has an idempotency key.'], ['Read the contact again', 'Read the global pause again', 'Read the decision', 'What did the assistant decide?', 'Send the answer', 'Save the contact', 'Save the thread']);
 	wf.section('6b. Voice reply (optional)', ['Off. Enable these five grey nodes and set voice_reply. The audio arrives as a file, not a voice note.'], ['Voice reply wanted?', 'Make an unguessable token', 'Name the audio file', 'Text to speech (ElevenLabs)', 'Store the audio', 'Send the voice reply']);
 	wf.section('Document to knowledge (optional)', ['Send a document in your own chat. Docling turns it into a private knowledge row. Needs docling_url.'], ['Read the document', 'Convert the document (Docling)', 'Make the knowledge row', 'Did it convert?', 'Save the document as knowledge', 'Reply about the document']);
 	wf.section('7. Handover', ['The chat is held for a person, the contact is told, and you get an alert with a contact card.'], ['Handover starts here', 'Hold the chat for a person', 'Tell the contact a person will answer', 'Alert the owner', 'Send the contact card to the owner']);
 	wf.section('Quick replies', ['Fixed texts, no model: outside hours, daily limit, stop and start again.'], ['Send the fixed reply', 'Save: contact stopped', 'Send the stop confirmation', 'Save: contact started again', 'Send the welcome back']);
-	wf.section('8. Commands', ['Typed in your own chat or by an administrator. Pause, resume or hand back a chat.'], ['Is it a document to learn?', 'Run the command', 'What did the command do?', 'Save the control change', 'Save the knowledge change', 'Reply to the console']);
+	wf.section('8. Commands', ['Typed in your own chat or by an administrator. Pause, resume or hand back a chat.'], ['Is it a document to learn?', 'Run the command', 'What did the command do?', 'Is it a hand back?', 'Save the pause change', 'Save the control change', 'Save the knowledge change', 'Reply to the console']);
 	wf.section('9. Accounting', ['Every send is checked. A failed send fails the run so your error workflow sees it.'], ['Event done', 'Account for the event', 'Log the outcome']);
 	wf.section('Setup, run once', ['Creates the tables and four sample knowledge rows. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the contacts table', 'Create the knowledge table', 'Create the thread table', 'Create the outcomes table', 'Sample knowledge rows', 'Add the sample knowledge rows']);
 	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and conversation turns after 7 days.'], ['Every night', 'Forget old event ids', 'Forget old conversation turns', 'Forget old outcomes']);

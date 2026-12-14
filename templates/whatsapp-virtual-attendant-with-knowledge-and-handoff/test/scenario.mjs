@@ -379,6 +379,61 @@ export default async function scenario(t) {
 		assert.equal((await t.tables.rows('thread', { where: { phone } })).length, 4, 'one new turn saved');
 	});
 
+	// ---------------------------------------------------------------- review round 1
+	await t.step('a message with nothing to read never gets past consent or silence: a stopped contact and a handled chat get nothing', async () => {
+		const stopped = nextPhone();
+		await t.tables.insert('contacts', [{ phone: stopped, name: 'Sol', status: 'stopped', paused: false, ai_answers: 0, last_message_at: new Date().toISOString(), guidance: '' }]);
+		const held = nextPhone();
+		await t.tables.insert('contacts', [{ phone: held, name: 'Gil', status: 'active', paused: false, human_until: new Date(Date.now() + 3600_000).toISOString(), ai_answers: 0, last_message_at: new Date().toISOString(), guidance: '' }]);
+		for (const phone of [stopped, held]) {
+			const photo = await incoming({ from: phone, name: 'X', image: { caption: 'look' } });
+			const out = await withoutModel(photo.event);
+			assert.count(out.sends, 0, `${phone} gets no fixed reply`);
+		}
+	});
+
+	await t.step('the pause for everyone does not swallow STOP or START', async () => {
+		await withoutModel(await consoleCommand('/pausar'));
+		const phone = nextPhone();
+		const stop = await withoutModel(await message(phone, 'STOP', 'Ivo'));
+		assert.equal((await contactOf(phone)).status, 'stopped', 'STOP is recorded during the pause');
+		assert.count(textsSentTo(stop.sends, phone), 1, 'and confirmed');
+		await withoutModel(await consoleCommand('/ativar'));
+	});
+
+	await t.step('/pausar and /ativar for one contact leave the hold of a person untouched; /devolver ends it', async () => {
+		const phone = nextPhone();
+		const until = new Date(Date.now() + 5 * 3600_000).toISOString();
+		await t.tables.insert('contacts', [{ phone, name: 'Ada', status: 'active', paused: false, human_until: until, ai_answers: 0, last_message_at: new Date().toISOString(), guidance: 'keep me' }]);
+		await withoutModel(await consoleCommand(`/pausar ${phone}`));
+		await withoutModel(await consoleCommand(`/ativar ${phone}`));
+		let row = await contactOf(phone);
+		assert.equal(new Date(row.human_until).getTime(), new Date(until).getTime(), 'the hold is kept');
+		assert.equal(row.guidance, 'keep me', 'the guidance is kept');
+		await withoutModel(await consoleCommand(`/devolver ${phone}`));
+		row = await contactOf(phone);
+		assert.ok(new Date(row.human_until).getTime() < Date.now(), 'handing back ends the hold');
+	});
+
+	await t.step('the failure list holds every event of the batch, not only the last one', async () => {
+		const a = await message(nextPhone(), 'I want a refund now', 'Ana');
+		const b = await message(nextPhone(), 'I want a refund too', 'Beto');
+		await t.mock.fault({ method: 'POST', path: '/messages$', status: 500, body: { error: 'internal_error', message: 'boom' }, times: 1 });
+		const mark = await t.mock.mark();
+		const execution = await runEvents(a, b);
+		assert.equal(execution.status, 'error');
+		assert.match(execution.error?.message ?? '', /1 event\(s\) had a send that failed/, 'the failure of the FIRST event is reported');
+		assert.ok((await sendsSince(mark)).length >= 2, 'the second event was handled');
+	});
+
+	await t.step('the nightly cleanup removes old turns even when no event id is old enough to delete', async () => {
+		const phone = nextPhone();
+		await t.tables.insert('thread', [{ phone, at: new Date(Date.now() - 8 * 24 * 3600_000).toISOString(), customer: 'old question', assistant: 'old answer' }]);
+		const execution = await t.run('Every night');
+		assert.equal(execution.status, 'success', execution.describe());
+		assert.count(await t.tables.rows('thread', { where: { phone } }), 0, 'the old turn is gone');
+	});
+
 	// ---------------------------------------------------------------- canvas
 	await t.step('canvas: notes never overlap or sit closer than 20 px, a red warning nests inside its section, and no node is half inside a note', async () => {
 		const isNote = (n) => n.type === 'n8n-nodes-base.stickyNote';

@@ -176,3 +176,40 @@ test('egress: only a country code may differ, and wide separators still join dig
 	assert.equal(ask('Call 9 555 123 4567 now').ok, true, 'still within three extra digits');
 	assert.equal(ask('Call 5  .  5  .  5  .  9  .  8  .  7  .  6  .  5').ok, false, 'wide separators');
 });
+
+test('review round 1: an empty or unreadable message never gets past consent and silence', () => {
+	const now = NOW;
+	const base = { text: '', settings: SETTINGS, now, noText: true };
+	assert.equal(gate({ ...base, contact: { phone: '+5511977770011', status: 'stopped' } }).action, 'silent', 'a stopped contact sending a sticker');
+	assert.equal(gate({ ...base, contact: { phone: '+5511977770011', paused: true } }).action, 'silent');
+	assert.equal(gate({ ...base, contact: { phone: '+5511977770011', human_until: new Date(now.getTime() + 3600e3).toISOString() } }).action, 'silent', 'a person is handling the chat');
+	assert.equal(gate({ ...base, contact: null, globalPaused: true }).action, 'silent');
+	assert.equal(gate({ ...base, contact: null }).action, 'fixed', 'a new contact gets the fixed unsupported reply');
+	assert.equal(gate({ ...base, noText: false, readFailed: true, contact: { phone: '+5511977770011', status: 'stopped' } }).action, 'silent');
+	assert.equal(gate({ ...base, noText: false, readFailed: true, contact: null }).action, 'handoff');
+});
+
+test('review round 1: the pause for everyone does not swallow STOP or START', () => {
+	const paused = (text, contact) => gate({ text, contact, settings: SETTINGS, now: NOW, globalPaused: true });
+	assert.equal(paused('STOP', null).action, 'stop');
+	assert.equal(paused('hello', null).action, 'silent');
+	assert.equal(paused('START', { phone: '+5511977770011', status: 'stopped' }).action, 'resume');
+});
+
+test('review round 1: the second look after the model asks only about consent and silence', () => {
+	const again = (contact, globalPaused = false) => gate({ text: '', contact, settings: SETTINGS, now: NOW, globalPaused, recheck: true }).action;
+	assert.equal(again({ phone: '+5511977770011', status: 'active' }), 'ai');
+	assert.equal(again({ phone: '+5511977770011', status: 'stopped' }), 'silent');
+	assert.equal(again({ phone: '+5511977770011', human_until: new Date(NOW.getTime() + 3600e3).toISOString() }), 'silent');
+	assert.equal(again(null, true), 'silent');
+});
+
+test('review round 1: opening hours that cross midnight, and the owner phone is an admin', () => {
+	const night = { ...SETTINGS, open_from: '18:00', open_until: '02:00', after_hours_reply: 'closed', open_days: '1,2,3,4,5,6,7', utc_offset_hours: 0 };
+	assert.equal(gate({ text: 'hi', contact: null, settings: night, now: new Date('2026-12-14T23:00:00Z') }).action, 'ai');
+	assert.equal(gate({ text: 'hi', contact: null, settings: night, now: new Date('2026-12-15T01:00:00Z') }).action, 'ai');
+	assert.equal(gate({ text: 'hi', contact: null, settings: night, now: new Date('2026-12-14T12:00:00Z') }).action, 'fixed');
+	const n = { event_type: 'message.received', direction: 'inbound', origin: 'external', from_number: '5511977770099', to_number: '5511977770000', group_id: '' };
+	assert.equal(classify(n, { ...SETTINGS, owner_phone: '+5511977770099' }).role, 'admin');
+	assert.equal(classify(n, { ...SETTINGS, owner_phone: '+5511977770088' }).role, 'contact');
+});

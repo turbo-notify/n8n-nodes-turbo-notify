@@ -7,7 +7,7 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 ## Read this first
 
 - **It answers every private chat of EVERY number of the organization.** Use a dedicated business number ([Protect your number](https://docs.turbonotify.com/en/general/abuse/)). Friends, family and suppliers who write to it are answered too, unless you list them in `ignore_phones`.
-- **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone`, `business_name` or `business_facts` are placeholders, or a knowledge row is still flagged `sample`.
+- **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone`, `business_name` or `business_facts` are placeholders (a reply from `owner_phone` is treated as the owner's, so `/devolver` works from it), or a knowledge row is still flagged `sample`.
 - **Only a person makes knowledge public.** The assistant reads only rows with `public` true. Rows you add with `/ensinar` or from a document are private until you send `/publico <title>`.
 - **A failed send tells nobody until you set an Error workflow.** The run ends in an error, but only the Executions list shows it. Setup step 9 says how to be told.
 - **A model can be wrong.** It is told to answer only from the knowledge and to ask for a person when unsure. A deterministic check then refuses any text that holds a phone number that is not public, text copied from a private row, a credential or platform plan talk, and turns it into a handover. Read the first conversations anyway.
@@ -26,7 +26,7 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 - **Voice notes** are answered from the transcript when your organization has transcription on.
 - **Commands (pt and en):** `/pausar [number]`, `/ativar [number]`, `/devolver <number> [guidance]` (one piece of guidance for the next answer, used up once), `/ensinar <title>: <text>` (private row), `/publico <title>` (exact title), `/ajuda`.
 - **Daily report** to `owner_phone` at the hour of the `Every morning` trigger: answered, handed over, blocked, fixed replies, stops, takeovers, commands, failed sends.
-- **Optional branches (grey, off by default):** a voice reply with ElevenLabs text to speech and your own storage, a document you send in your own chat turned into a private knowledge row by Docling Serve, and an MCP source (your calendar, your CRM, or the Turbo Notify MCP server read tools) given to the researcher read only.
+- **Optional branches (grey, off by default):** a voice reply with ElevenLabs text to speech and your own storage, a document you send in your own chat turned into a private knowledge row by Docling Serve, and an MCP source (for example your calendar) given to the researcher with a short list of tools you allow.
 
 ### Webhook with a safe fallback
 
@@ -63,7 +63,7 @@ Run Docling Serve, set `docling_url` and send a document in your own chat. It be
 
 ### Optional: another MCP source
 
-Enable `Other sources (MCP, read only)`, set its address and credential, and give only read tools. Never give a source that can change anything. Row-level privacy is not enforced for a source you add: you decide what it may see.
+Enable `Other sources (MCP, read only)`, set its address and credential, and list in `Tools to include` only the read tools you choose. The node ships with an empty list, so it offers nothing until you fill it. A contact's text reaches the researcher, so never allow a tool that can change anything or read other people's chats (for example the message and contact reads of the Turbo Notify MCP server). The privacy of what a source returns is not enforced by this workflow: you decide what it may see.
 
 ## Data Tables
 
@@ -95,5 +95,7 @@ Proved by the scenario: placeholders and notes as exported, the setup branch run
 
 - No real model answered. The quality of answers on a real model is a separate set of cases.
 - ElevenLabs, Docling, the storage and an MCP server were stand-ins or not run (the MCP node is shipped off). Only the requests this workflow sends were checked.
-- The instant trigger is shipped off and was not run. The first-contact notice `ai_notice` and the nightly cleanup were not exercised by the scenario.
+- The instant trigger is shipped off and was not run. The first-contact notice `ai_notice` was not exercised by the scenario.
 - A reply to a contact is one message per event; there is no debounce.
+- Two events of the same contact in ONE poll batch are handled in order: if the contact writes first and you type in the chat right after, the answer to the first may go before your takeover is seen. Consent and silence are read again after the model answers, so a STOP, a pause or a takeover recorded by then is respected.
+- `/ensinar` and `/publico` for the same title in one poll batch use the row read at the start of the run: send them in separate polls.
