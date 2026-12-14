@@ -1,7 +1,7 @@
 // node templates/_build/attendant/build.mjs
 // Generates templates/whatsapp-virtual-attendant-with-knowledge-and-handoff/workflow.json (never edit that file by hand).
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Workflow, expr, dtCreate, dtGet, dtInsert, dtUpsert, dtDeleteOlder, ifTrue, numberRef, sendText, setFields, switchOnString, codeSource } from '../lib/builder.mjs';
@@ -47,7 +47,6 @@ const SETTINGS = {
 	audio_put_base_url: '',
 	audio_public_base_url: '',
 	docling_url: '',
-	report_hour_note: 'The daily report goes to owner_phone at the hour set in the Every morning trigger.',
 };
 
 const SETTING_NOTES = {
@@ -81,7 +80,6 @@ const SETTING_NOTES = {
 	audio_put_base_url: 'where the audio file is uploaded with PUT, for example a bucket address. The file name is added at the end.',
 	audio_public_base_url: 'the public address of the same place. WhatsApp downloads the audio from it, so anyone with the link can play it until it expires: set an expiry rule on that place.',
 	docling_url: 'the address of your Docling Serve. When set, a document you send in your own chat becomes private knowledge. Empty means off.',
-	report_hour_note: 'the daily report goes to owner_phone at the hour of the Every morning trigger.',
 };
 
 const COLUMNS = {
@@ -346,7 +344,7 @@ else if (c.command === 'public') {
   else if (!row) out.reply = 'No knowledge row is titled "' + c.rest.trim() + '".';
   else { out.knowledge = true; out.row_title = row.title; out.row_text = row.text; out.row_public = true; out.reply = '"' + row.title + '" is public now: the assistant may use it with contacts.'; }
 }
-else if (c.command === 'help') out.reply = 'Commands: /pausar [number], /ativar [number], /devolver <number> [guidance], /ensinar <title>: <text>, /ajuda.';
+else if (c.command === 'help') out.reply = 'Commands: /pausar [number], /ativar [number], /devolver <number> [guidance], /ensinar <title>: <text>, /publico <title>, /ajuda.';
 else out.reply = 'I do not know that command. Send /ajuda.';
 return { json: out };`),
 	}, [18.2, 0]);
@@ -582,6 +580,10 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const wf = build();
 	writeFileSync(join(OUT, 'workflow.json'), wf.serialize());
+	const readme = readFileSync(join(here, 'README.template.md'), 'utf8')
+		.replace('{{SHA256}}', wf.sha256())
+		.replace('{{DATE}}', process.env.TEST_DATE ?? '2026-12-14');
+	writeFileSync(join(OUT, 'README.md'), readme);
 	writeFileSync(join(OUT, 'flagship.json'), `${JSON.stringify({ writers: ['Write the answer'] }, null, '\t')}\n`);
 	console.log(`wrote ${wf.nodes.size} nodes, sha256 ${wf.sha256()}`);
 }
