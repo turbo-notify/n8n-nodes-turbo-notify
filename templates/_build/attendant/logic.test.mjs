@@ -165,3 +165,12 @@ test('egress catches a short private row and a private title', () => {
 	assert.equal(ask('Ask about our supplier discount tiers').ok, false, 'a private title is not repeated');
 	assert.equal(ask('We offer net 30').ok, true, 'a fragment shorter than 12 characters is not a leak');
 });
+
+test('egress: only a country code may differ, and wide separators still join digits', () => {
+	const rows = [{ title: 'Phone', text: 'Sales: 555 123 4567.', public: true, sample: false }];
+	const ask = (text) => egress({ text, phone: '', knowledge: rows, settings: { business_facts: '' } });
+	assert.equal(ask('Call +1 555 123 4567').ok, true, 'a country code in front');
+	assert.equal(ask('Call 123 4567').ok, true, 'fewer than eight digits is not a phone number');
+	assert.equal(ask('Call 9 555 123 4567 now').ok, true, 'still within three extra digits');
+	assert.equal(ask('Call 5  .  5  .  5  .  9  .  8  .  7  .  6  .  5').ok, false, 'wide separators');
+});

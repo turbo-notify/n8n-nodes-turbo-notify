@@ -204,7 +204,8 @@ function egress(input) {
 	if (/sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key/i.test(flat)) {
 		return { ok: false, reason: 'the answer looks like it carries a credential' };
 	}
-	// Numbers: digits separated by at most three characters that are not letters or digits form one run.
+	// Numbers: digits separated by up to seven characters that are not letters or digits form one run. A wrong join only
+	// refuses an answer (a handoff), a missed join would leak, so the limit is generous.
 	const numbersIn = (value) => {
 		const found = [];
 		const chars = Array.from(squash(value));
@@ -219,7 +220,7 @@ function egress(input) {
 			if (/[0-9]/.test(c)) {
 				digits += c;
 				gap = 0;
-			} else if (digits && gap < 3 && !/[\p{L}]/u.test(c)) {
+			} else if (digits && gap < 8 && !/[\p{L}]/u.test(c)) {
 				gap += 1;
 			} else {
 				flush();
@@ -234,7 +235,8 @@ function egress(input) {
 	known.push(...numbersIn(settings.business_facts), ...numbersIn(phone));
 	for (const run of numbersIn(out)) {
 		// The same number, or the same number with or without its country code.
-		const allowed = known.some((k) => k === run || (Math.min(k.length, run.length) >= 8 && (k.endsWith(run) || run.endsWith(k))));
+		// Only a country code (up to three digits) may be missing on one side.
+		const allowed = known.some((k) => k === run || (Math.min(k.length, run.length) >= 8 && Math.abs(k.length - run.length) <= 3 && (k.endsWith(run) || run.endsWith(k))));
 		if (!allowed) return { ok: false, reason: 'the answer holds a phone number that is not public' };
 	}
 	const compact = (value) =>
