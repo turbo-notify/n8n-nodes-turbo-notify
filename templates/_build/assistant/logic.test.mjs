@@ -236,6 +236,10 @@ test('egress catches numbers hidden by separators or other digits, joined entrie
 	assert.equal(check('Write to ana(at)example[.]test').ok, true, 'an allowed address, defanged');
 	assert.equal(check('Write to bob(at)example[.]test').ok, false);
 	assert.equal(check('Tuesday 15/12/2026 at 15:30 for 4 people works').ok, true, 'dates and times are not numbers to guard');
+	assert.equal(check('Tuesday 15/12/2026 15:30 works').ok, true, 'a date and a time side by side');
+	assert.equal(check('Call 5511 31/12/2026 98888 7777').ok, false, 'a phone number hidden next to a date');
+	assert.equal(check('Call 15/12/2026 5511988887777').ok, false);
+	assert.equal(check('Call 5511 98/12/2026 7777').ok, false, 'not a valid date, so not exempt');
 });
 
 test('a writer answer is dropped when the errand moved on or the assistant was paused while the model worked', () => {

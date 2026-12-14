@@ -201,30 +201,49 @@ function egressPersonal(input) {
 	for (const word of String(settings.never_share || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)) {
 		if (lower.includes(word) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
 	}
-	// Numbers: digits separated by up to seven characters that are not letters form one run. Dates and times are not numbers
-	// to guard, so they are taken out first.
-	const noDates = flat.replace(/\b\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}\b/g, ' DATE ').replace(/\b\d{1,2}[:h]\d{2}\b/g, ' TIME ');
+	// Numbers: digits separated by up to seven characters that are not letters form one run, whatever the separators are.
+	// A run is let through only when everything in it is a valid calendar date or a clock time (at most 14 digits), so a
+	// phone number cannot hide next to one, and a date is never turned into letters that would split a run.
+	const validDate = (m) => {
+		const part = m.split(/[/.\-]/).map(Number);
+		const [x, y, z] = part;
+		const year = (value) => value >= 1000 && value <= 2999;
+		if (part.length !== 3) return false;
+		return (year(x) && y >= 1 && y <= 12 && z >= 1 && z <= 31) || (year(z) && ((x >= 1 && x <= 31 && y >= 1 && y <= 12) || (x >= 1 && x <= 12 && y >= 1 && y <= 31)));
+	};
+	const validTime = (m) => {
+		const [h, mi] = m.split(/[:h]/).map(Number);
+		return h >= 0 && h <= 23 && mi >= 0 && mi <= 59;
+	};
+	const onlyDatesAndTimes = (text) => {
+		const rest = text.replace(/\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}/g, (m) => (validDate(m) ? ' ' : m)).replace(/\d{1,2}[:h]\d{2}/g, (m) => (validTime(m) ? ' ' : m));
+		return !/[0-9]/.test(rest) && text.replace(/\D/g, '').length <= 14;
+	};
 	let digits = '';
+	let source = '';
 	let gap = 0;
 	const runs = [];
 	const flush = () => {
-		if (digits.length >= 7) runs.push(digits);
+		if (digits.length >= 7) runs.push({ digits, source: source.trim() });
 		digits = '';
+		source = '';
 		gap = 0;
 	};
-	for (const c of Array.from(noDates)) {
+	for (const c of Array.from(flat)) {
 		if (/[0-9]/.test(c)) {
 			digits += c;
+			source += c;
 			gap = 0;
 		} else if (digits && gap < 8 && !/\p{L}/u.test(c)) {
 			gap += 1;
+			source += c;
 		} else {
 			flush();
 		}
 	}
 	flush();
 	for (const run of runs) {
-		if (run === counterpart || allowedDigits(run)) continue;
+		if (run.digits === counterpart || allowedDigits(run.digits) || onlyDatesAndTimes(run.source)) continue;
 		return { ok: false, reason: 'the message holds a number that you did not allow to share' };
 	}
 	for (const mail of lower.match(/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}-]+(?:\s?(?:\.|\(dot\)|\[\.\]|\sdot\s)\s?[\p{L}\p{N}-]+)+/gu) || []) {

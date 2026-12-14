@@ -96,7 +96,7 @@ Change the autonomy, the night window and the limits in Your settings. Give the 
 export function build() {
 	const wf = new Workflow({ name: NAME });
 	const model = (name, at) => wf.add('lmChatOpenAi', name, { model: { __rl: true, mode: 'list', value: 'gpt-4.1-mini', cachedResultName: 'gpt-4.1-mini' }, options: { temperature: 0.2 } }, at);
-	const send = (name, phone, text, key, at, number) => wf.add('turboNotify', name, sendText({ number, phone, text, key }), at, { onError: 'continueRegularOutput' });
+	const send = (name, phone, text, key, number, at) => wf.add('turboNotify', name, sendText({ number: expr(number), phone: expr(phone), text: expr(text), key: expr(key) }), at, { onError: 'continueRegularOutput' });
 
 	/* ---------------------------------------------------------------- intake */
 	wf.add('turboNotifyTrigger', 'WhatsApp message (instant)', { events: ['message.received', 'message.replied', 'message.sent'], options: {} }, [0, 0], { disabled: true, webhookId: '7c2e9a14-3d5b-4f60-8a17-5b9e0c3d2a02' });
@@ -191,18 +191,25 @@ return { json: { ...out, owner_key: out.owner_key || ('owner-' + e.event_id), ev
 	model('Proposal model', [22.1, -0.8]);
 	wf.add('outputParserStructured', 'Card format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { counterpart_phone: { type: 'string' }, counterpart_name: { type: 'string' }, goal: { type: 'string' }, may_share: { type: 'array', items: { type: 'string' } }, language: { type: 'string' }, deadline_days: { type: 'number' }, clarify: { type: 'string' } }, required: ['goal'] }) }, [23.4, -0.8]);
 	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'all', options: {} }, [24.7, -0.8], { disabled: true });
+	// The model takes seconds: the limits are checked against the errands and the state read AFTER it answered.
+	wf.add('dataTable', 'Read the errands after the proposal', dtGet('errands', [], { limit: 0 }), [24.7, -2.2], { alwaysOutputData: true });
+	wf.add('dataTable', 'Read the owner state after the proposal', dtGet('owner_state', [['key', 'main']]), [26, -2.2], { alwaysOutputData: true });
 	wf.add('code', 'Make the card', {
 		mode: 'runOnceForEachItem',
 		jsCode: code(['validateDraft', 'ownerCard'], `// Code, not the model, decides what becomes an errand. A card that fails the checks becomes a question to the owner.
 const settings = ${cfg};
 const w = ${work};
-let out = $json.output;
+const proposal = $('Propose the errand').item.json;
+const errands = $('Read the errands after the proposal').all().map((item) => item.json).filter((row) => row && row.code);
+const row = $('Read the owner state after the proposal').first().json || {};
+const state = { paused: row.paused === true, intro: row.intro === false ? false : true };
+let out = proposal.output;
 if (typeof out === 'string') { try { out = JSON.parse(out.replace(/^\`\`\`(?:json)?/i, '').replace(/\`\`\`$/, '').trim()); } catch (error) { out = null; } }
-const checked = validateDraft($json.error ? null : out, { errands: w.all_errands, settings, ownerPhone: settings.owner_phone, seed: w.event_id, now: w.now });
-const common = { action: 'effect', errand: null, state: w.state, number_id: w.number_id, event_id: w.event_id, owner_key: w.owner_key, all_errands: w.all_errands, now: w.now };
+const checked = state.paused ? { ok: false, reason: 'The assistant is paused. Send /continuar, then ask again.' } : validateDraft(proposal.error ? null : out, { errands, settings, ownerPhone: settings.owner_phone, seed: w.event_id, now: w.now });
+const common = { action: 'effect', errand: null, state, number_id: w.number_id, event_id: w.event_id, owner_key: w.owner_key, all_errands: errands, now: w.now };
 if (!checked.ok) return { json: { ...common, owner_text: checked.reason } };
 return { json: { ...common, new_errand: checked.errand, owner_text: ownerCard(checked.errand, settings) } };`),
-	}, [26, -2.2]);
+	}, [27.3, -2.2]);
 
 	/* ---------------------------------------------------------------- write a message */
 	wf.add('agent', 'Write the message', {
@@ -216,15 +223,23 @@ return { json: { ...common, new_errand: checked.errand, owner_text: ownerCard(ch
 	}, [22.1, 3.4], { onError: 'continueRegularOutput' });
 	model('Writer model', [22.1, 4.8]);
 	wf.add('outputParserStructured', 'Message format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'wait', 'needs_owner', 'done'] }, text: { type: 'string' }, language: { type: 'string' }, reason: { type: 'string' }, result: { type: 'string' }, confidence: { type: 'number' } }, required: ['action'] }) }, [23.4, 4.8]);
+	// The model takes seconds: the errand and the state are read again AFTER it answered, and the message is only kept if they still allow it.
+	wf.add('dataTable', 'Read the errands after the draft', dtGet('errands', [], { limit: 0 }), [24.7, 3.4], { alwaysOutputData: true });
+	wf.add('dataTable', 'Read the owner state after the draft', dtGet('owner_state', [['key', 'main']]), [26, 3.4], { alwaysOutputData: true });
 	wf.add('code', 'Read the writer', {
 		mode: 'runOnceForEachItem',
 		jsCode: code(['readWriter'], `// The writer only proposes. The message goes through the egress check, the autonomy level, the first contact limit and the night window.
 const settings = ${cfg};
 const w = ${work};
-let out = $json.error ? null : $json.output;
-const result = readWriter({ out, work: w, errand: w.errand, state: w.state, settings, now: w.now, errands: w.all_errands });
-return { json: { ...result, errand: w.errand, state: w.state, number_id: w.number_id, event_id: w.event_id, kind: w.kind || '' } };`),
-	}, [26, 3.4]);
+const draft = $('Write the message').item.json;
+const errands = $('Read the errands after the draft').all().map((item) => item.json).filter((row) => row && row.code);
+const row = $('Read the owner state after the draft').first().json || {};
+const state = { paused: row.paused === true, intro: row.intro === false ? false : true };
+const errand = errands.find((r) => r.code === w.code) || null;
+const out = draft.error ? null : draft.output;
+const result = readWriter({ out, work: w, errand, state, settings, now: w.now, errands });
+return { json: { ...result, errand, state, number_id: w.number_id, event_id: w.event_id, kind: w.kind || '' } };`),
+	}, [27.3, 3.4]);
 
 	/* ---------------------------------------------------------------- the effect */
 	wf.add('code', 'Apply the effect', {
@@ -242,7 +257,7 @@ const state_row = patch ? { key: 'main', paused: patch.paused === undefined ? cu
 return { json: { before, row, state_row, send_text: x.send_text || '', send_key: x.send_key || '', owner_text: x.owner_text || '', owner_key: x.owner_key || ('owner-' + x.event_id), number_id: x.number_id || 'main', event_id: x.event_id, kind: x.kind || '' } };`,
 	}, [28.6, 1.4]);
 	wf.add('if', 'Message for the counterpart?', ifTrue(expr('!!$json.send_text')), [29.9, 1.4]);
-	send('Send to the counterpart', `${fx}.row.counterpart_phone`, `${fx}.send_text`, `${fx}.send_key`, [31.2, 0.2], null);
+	send('Send to the counterpart', `${fx}.row.counterpart_phone`, `${fx}.send_text`, `${fx}.send_key`, `${fx}.number_id`, [31.2, 0.2]);
 	wf.add('code', 'Settle the result', {
 		mode: 'runOnceForEachItem',
 		jsCode: `// A message that could not be sent stays waiting on the errand, and you are told, instead of being counted as sent.
@@ -274,7 +289,7 @@ return { json: { row, state_row: x.state_row, owner_text, owner_key: x.owner_key
 	wf.add('if', 'State to save?', ifTrue(expr(`!!${st}.state_row`)), [36.4, 1.4]);
 	wf.add('dataTable', 'Save the owner state', dtUpsert('owner_state', 'key', expr('"main"'), [['key', 'string', expr('"main"')], ['paused', 'boolean', expr(`${st}.state_row.paused`)], ['intro', 'boolean', expr(`${st}.state_row.intro`)]]), [37.7, 0.2]);
 	wf.add('if', 'Message for you?', ifTrue(expr(`!!${st}.owner_text`)), [39, 1.4]);
-	send('Send to you', expr(`${cfg}.owner_phone`).slice(3, -2), `${st}.owner_text`, `${st}.owner_key`, [40.3, 0.2], null);
+	send('Send to you', `${cfg}.owner_phone`, `${st}.owner_text`, `${st}.owner_key`, `${st}.number_id`, [40.3, 0.2]);
 
 	/* ---------------------------------------------------------------- accounting */
 	wf.add('noOp', 'Event done', {}, [41.6, 1.4]);
@@ -329,10 +344,10 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.connect('Proposal model', 'Propose the errand', { type: 'ai_languageModel' });
 	wf.connect('Card format', 'Propose the errand', { type: 'ai_outputParser' });
 	wf.connect('Other sources (MCP, read only)', 'Propose the errand', { type: 'ai_tool' });
-	wf.chain('Propose the errand', 'Make the card', 'Apply the effect');
+	wf.chain('Propose the errand', 'Read the errands after the proposal', 'Read the owner state after the proposal', 'Make the card', 'Apply the effect');
 	wf.connect('Writer model', 'Write the message', { type: 'ai_languageModel' });
 	wf.connect('Message format', 'Write the message', { type: 'ai_outputParser' });
-	wf.chain('Write the message', 'Read the writer', 'Apply the effect');
+	wf.chain('Write the message', 'Read the errands after the draft', 'Read the owner state after the draft', 'Read the writer', 'Apply the effect');
 	wf.connect('Apply the effect', 'Message for the counterpart?');
 	wf.connect('Message for the counterpart?', 'Send to the counterpart', { output: 0 });
 	wf.connect('Message for the counterpart?', 'Settle the result', { output: 1 });
@@ -352,8 +367,8 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.section('Clock, every 15 minutes', ['Expires old errands, drafts at most two nudges, releases messages held for the night.'], ['Every 15 minutes', 'Read the errands for the clock', 'Read the owner state for the clock', 'Run the clock']);
 	wf.section('2. Each event once', ['One item at a time. A repeated event id is dropped, then the event is classified from structured fields, never from the text.'], ['Fail the run if a send failed', 'Loop over events', 'Is it a clock item?', 'Was this event handled before?', 'Is it a repeat?', 'Remember the event', 'Classify the event', 'Route by role']);
 	wf.section('3. Decide', ['Code reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.'], ['Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action']);
-	wf.section('4. Propose an errand', ['Your request becomes a card. An agent proposes, code checks the limits and saves a draft.'], ['Propose the errand', 'Proposal model', 'Card format', 'Other sources (MCP, read only)', 'Make the card']);
-	wf.section('5. Write a message', ['A writer with no tools drafts the message. Egress, autonomy and night checks run in code.'], ['Write the message', 'Writer model', 'Message format', 'Read the writer']);
+	wf.section('4. Propose an errand', ['Your request becomes a card. An agent proposes, code checks the limits and saves a draft.'], ['Propose the errand', 'Proposal model', 'Card format', 'Other sources (MCP, read only)', 'Read the errands after the proposal', 'Read the owner state after the proposal', 'Make the card']);
+	wf.section('5. Write a message', ['A writer with no tools drafts the message. Egress, autonomy and night checks run in code.'], ['Write the message', 'Writer model', 'Message format', 'Read the errands after the draft', 'Read the owner state after the draft', 'Read the writer']);
 	wf.section('6. Send', ['The only place a message reaches someone else. A failed send stays waiting on the errand.'], ['Apply the effect', 'Message for the counterpart?', 'Send to the counterpart', 'Settle the result']);
 	wf.section('7. Save and tell you', ['The errand row, your state and a note in your own chat are saved after the send.'], ['Errand to save?', 'Save the errand', 'State to save?', 'Save the owner state', 'Message for you?', 'Send to you']);
 	wf.section('8. Accounting', ['A failed send fails the run so your error workflow sees it.'], ['Event done', 'Account for the event']);
