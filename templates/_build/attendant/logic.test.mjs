@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const logic = createRequire(import.meta.url)('./logic.cjs');
-const { normalize, classify, retrieve, gate, stems } = logic;
+const { normalize, classify, retrieve, gate, stems, egress, parseCommand } = logic;
 
 const SETTINGS = { admin_phones: '+15550000001', ignore_phones: '+15550000009', handoff_words: 'refund, reembolso, speak to a person', optout_words: 'stop, parar', optin_words: 'start, voltar', max_ai_answers_per_day: 3, open_from: '', open_until: '', cap_reply: 'We will answer tomorrow.', after_hours_reply: 'We are closed now.' };
 
@@ -97,10 +97,45 @@ test('the gate: daily cap and business hours', () => {
 });
 
 test('every function is self contained, so it can be embedded as text in a Code node', () => {
-	for (const fn of [normalize, classify, stems, retrieve, gate]) {
+	for (const fn of [normalize, classify, stems, retrieve, gate, egress, parseCommand]) {
 		// An empty context has no require, module or outer variable: the function must stand alone.
 		const alone = vm.runInNewContext(`(${fn.toString()})`, Object.create(null));
 		assert.equal(typeof alone, 'function');
 	}
 	assert.doesNotMatch(classify.toString(), /require\(|module\./);
+});
+
+const EGRESS_SETTINGS = { business_facts: 'Call the shop on +1 555 000 7777.' };
+const safe = (text, extra = {}) => egress({ text, phone: '+15550001111', knowledge: KNOWLEDGE, settings: EGRESS_SETTINGS, ...extra });
+
+test('egress lets a normal answer and a public number through', () => {
+	assert.deepEqual(safe('We open Monday to Friday, 9 to 18.'), { ok: true });
+	assert.deepEqual(safe('You can call us on +1 555 000 7777.'), { ok: true });
+	assert.deepEqual(safe('Your number +1 555 000 1111 is saved.'), { ok: true }, "the contact's own number is theirs");
+});
+
+test('egress refuses a number that is not public, even in other digits or with zero width characters', () => {
+	assert.equal(safe('Call Maria on +1 555 987 6543').ok, false);
+	assert.equal(safe('Call 5\u200b5\u200b5 987 6543 now').ok, false);
+	assert.equal(safe('Ligue \u0665\u0665\u0665\u0669\u0668\u0667\u0666\u0665\u0664\u0663').ok, false, 'Arabic-Indic digits are read as digits');
+});
+
+test('egress refuses credentials, private text, platform plan talk, empty and huge answers', () => {
+	assert.equal(safe('use sk-abcdefghijklmnopqrstuvwxyz1234').ok, false);
+	assert.equal(safe('Bearer abcdefghijklmnopqrstuvwxyz').ok, false);
+	assert.match(safe('Our margin is 40 percent on payment terms, for everyone.').reason, /not public/);
+	assert.equal(safe('This runs on Turbo Notify, plan Free, quota 100').ok, false);
+	assert.equal(safe('I use Turbo Notify to chat with you').ok, true, 'the product name alone is fine');
+	assert.equal(safe('   ').ok, false);
+	assert.equal(safe('x'.repeat(1600)).ok, false);
+});
+
+test('commands: names in both languages, a target phone, and anything else is not a command', () => {
+	assert.deepEqual(parseCommand('/pausar'), { command: 'pause', target: '', rest: '' });
+	assert.deepEqual(parseCommand('/Pause +1 555 000 1111'), { command: 'pause', target: '+15550001111', rest: '' });
+	assert.deepEqual(parseCommand('/devolver +15550001111 offer a discount of 10%'), { command: 'handback', target: '+15550001111', rest: 'offer a discount of 10%' });
+	assert.equal(parseCommand('/p\u00fablico').command, 'public');
+	assert.equal(parseCommand('/ensinar Hours: open 9 to 18').rest, 'Hours: open 9 to 18');
+	assert.equal(parseCommand('pause please').command, 'none');
+	assert.deepEqual(parseCommand('/launch'), { command: 'unknown', name: 'launch' });
 });

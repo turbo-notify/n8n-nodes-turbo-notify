@@ -170,4 +170,86 @@ function gate(input) {
 	return { action: 'ai', reason: '' };
 }
 
-module.exports = { normalize, classify, stems, retrieve, gate };
+
+/**
+ * The last check before anything reaches a contact (the skill's deterministic egress check). The model writes the
+ * text; this code decides whether it may leave. Returns { ok: true } or { ok: false, reason }. A refusal turns the
+ * turn into a handoff to a person: nothing is sent.
+ *   - a phone number that is not public (not in the public knowledge, the business facts or the contact's own number)
+ *   - a credential shaped string
+ *   - a long piece of a row that is NOT public
+ *   - the platform's own plan, quota or price talk
+ *   - an empty or very long text
+ */
+function egress(input) {
+	const { text, phone, knowledge, settings } = input;
+	const out = String(text || '').trim();
+	if (!out) return { ok: false, reason: 'the answer is empty' };
+	if (out.length > 1500) return { ok: false, reason: 'the answer is too long for a chat message' };
+	const squash = (value) =>
+		String(value || '')
+			.normalize('NFKC')
+			.replace(/[​-‏⁠﻿]/g, '')
+			.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660));
+	const flat = squash(out);
+	if (/sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key/i.test(flat)) {
+		return { ok: false, reason: 'the answer looks like it carries a credential' };
+	}
+	const digitsOf = (value) => squash(value).replace(/\D/g, '');
+	const publicRows = (knowledge || []).filter((row) => row && row.public === true && row.sample !== true);
+	const publicDigits = digitsOf(
+		publicRows.map((row) => row.title + ' ' + row.text).join(' ') + ' ' + String(settings.business_facts || '') + ' ' + String(phone || ''),
+	);
+	const runs = flat.match(/\+?\d[\d\s().-]{6,}\d/g) || [];
+	for (const run of runs) {
+		const d = digitsOf(run);
+		if (d.length >= 8 && !publicDigits.includes(d)) return { ok: false, reason: 'the answer holds a phone number that is not public' };
+	}
+	const compact = (value) => squash(value).toLowerCase().replace(/\s+/g, ' ');
+	const haystack = compact(out);
+	for (const row of knowledge || []) {
+		if (!row || row.public === true) continue;
+		const secret = compact(row.text);
+		for (let i = 0; i + 30 <= secret.length; i += 10) {
+			if (haystack.includes(secret.slice(i, i + 30))) return { ok: false, reason: 'the answer repeats text that is not public' };
+		}
+	}
+	if (/turbo\s*notify/i.test(flat) && /\b(plan|plano|quota|cota|limit|limite|upgrade|pric|pre[cç]o)/i.test(flat)) {
+		return { ok: false, reason: 'the answer talks about the platform plan' };
+	}
+	return { ok: true };
+}
+
+/**
+ * A command typed by the business in its own chat (role console) or by an administrator. Names in pt-BR and en.
+ * Returns { command, target, rest } or { command: 'none' } when the text is not a command. `target` is a phone
+ * (digits kept, plus sign added) when the first argument looks like one.
+ */
+function parseCommand(text) {
+	const aliases = {
+		pause: ['pausar', 'pause'],
+		resume: ['ativar', 'resume'],
+		handback: ['devolver', 'handback'],
+		teach: ['ensinar', 'teach'],
+		public: ['publico', 'public'],
+		help: ['ajuda', 'help'],
+	};
+	const raw = String(text || '').trim();
+	if (!raw.startsWith('/')) return { command: 'none' };
+	const match = raw.match(/^\/([A-Za-zÀ-ÿ]+)\s*([\s\S]*)$/);
+	if (!match) return { command: 'none' };
+	const name = match[1].normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+	let command = 'none';
+	for (const [key, list] of Object.entries(aliases)) if (list.includes(name)) command = key;
+	if (command === 'none') return { command: 'unknown', name };
+	let rest = match[2].trim();
+	let target = '';
+	const first = rest.match(/^(\+?[\d][\d\s().-]{6,}\d)\s*([\s\S]*)$/);
+	if (first && command !== 'teach') {
+		target = '+' + first[1].replace(/\D/g, '');
+		rest = first[2].trim();
+	}
+	return { command, target, rest };
+}
+
+module.exports = { normalize, classify, stems, retrieve, gate, egress, parseCommand };
