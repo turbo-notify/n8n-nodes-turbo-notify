@@ -213,6 +213,54 @@
 							"name": "human_hold_hours",
 							"value": 12,
 							"type": "number"
+						},
+						{
+							"id": "e291cf32-cc5f-492d-8778-ade699baddb2",
+							"name": "voice_reply",
+							"value": "off",
+							"type": "string"
+						},
+						{
+							"id": "f38c213a-826d-40a1-8e29-c9f7d639dfe5",
+							"name": "elevenlabs_base_url",
+							"value": "https://api.elevenlabs.io",
+							"type": "string"
+						},
+						{
+							"id": "36db68a9-8e26-4ef2-8315-b252c7e355aa",
+							"name": "elevenlabs_voice_id",
+							"value": "REPLACE_WITH_A_VOICE_ID",
+							"type": "string"
+						},
+						{
+							"id": "267dcbfd-ecbe-4f39-8fea-392ce4cffb99",
+							"name": "elevenlabs_model",
+							"value": "eleven_multilingual_v2",
+							"type": "string"
+						},
+						{
+							"id": "455e06b1-8aea-47c0-81a8-96e1ed2ed6d9",
+							"name": "audio_put_base_url",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "1a9e874d-bbaf-4575-8b4a-31d042d51dd3",
+							"name": "audio_public_base_url",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "8e839c07-6f73-4273-861e-f8b44ee12f68",
+							"name": "docling_url",
+							"value": "",
+							"type": "string"
+						},
+						{
+							"id": "52b25ea8-8f53-47c8-802c-8c809bddfebb",
+							"name": "report_hour_note",
+							"value": "The daily report goes to owner_phone at the hour set in the Every morning trigger.",
+							"type": "string"
 						}
 					]
 				},
@@ -227,8 +275,42 @@
 				112
 			],
 			"executeOnce": true,
-			"notes": "owner_phone: your own WhatsApp number with + and the country code. Handover alerts and the daily report go here.\nbusiness_name: the name the assistant uses when it speaks for you.\nbusiness_facts: what the assistant may say about the business, in plain sentences. Longer detail belongs in the knowledge table.\ntone: how it sounds.\nrules: what it must never do.\nadmin_phones: other numbers allowed to use the commands, comma separated. Leave empty if only you write commands.\nignore_phones: numbers this workflow never answers (family, suppliers), comma separated.\nhandoff_words: words that always go to a person, without asking the model.\noptout_words: a message that is only one of these stops all messages to that contact.\noptin_words: a message that is only one of these starts them again.\nmax_ai_answers_per_day: answers per contact in 24 hours. 0 means no limit.\nopen_from: opening time as HH:MM. Leave empty to answer at any hour.\nopen_until: closing time as HH:MM.\nopen_days: days open, 1 is Monday and 7 is Sunday.\nutc_offset_hours: your time zone as hours from UTC, for example -3.\nafter_hours_reply: sent outside the hours above. Empty means the assistant answers anyway.\ncap_reply: sent when a contact reached the daily limit.\nhandoff_reply: sent to the contact when a person takes over.\noptout_reply: sent once when a contact stops.\noptin_reply: sent when a contact starts again.\nunsupported_reply: sent for an image, a file or a voice note that could not be transcribed.\nai_notice: one line added to the first answer to a new contact, for example that an assistant answers first. Empty means none.\nhuman_hold_hours: hours the assistant stays silent after you or a person writes in a chat from the WhatsApp app.",
+			"notes": "owner_phone: your own WhatsApp number with + and the country code. Handover alerts and the daily report go here.\nbusiness_name: the name the assistant uses when it speaks for you.\nbusiness_facts: what the assistant may say about the business, in plain sentences. Longer detail belongs in the knowledge table.\ntone: how it sounds.\nrules: what it must never do.\nadmin_phones: other numbers allowed to use the commands, comma separated. Leave empty if only you write commands.\nignore_phones: numbers this workflow never answers (family, suppliers), comma separated.\nhandoff_words: words that always go to a person, without asking the model.\noptout_words: a message that is only one of these stops all messages to that contact.\noptin_words: a message that is only one of these starts them again.\nmax_ai_answers_per_day: answers per contact in 24 hours. 0 means no limit.\nopen_from: opening time as HH:MM. Leave empty to answer at any hour.\nopen_until: closing time as HH:MM.\nopen_days: days open, 1 is Monday and 7 is Sunday.\nutc_offset_hours: your time zone as hours from UTC, for example -3.\nafter_hours_reply: sent outside the hours above. Empty means the assistant answers anyway.\ncap_reply: sent when a contact reached the daily limit.\nhandoff_reply: sent to the contact when a person takes over.\noptout_reply: sent once when a contact stops.\noptin_reply: sent when a contact starts again.\nunsupported_reply: sent for an image, a file or a voice note that could not be transcribed.\nai_notice: one line added to the first answer to a new contact, for example that an assistant answers first. Empty means none.\nhuman_hold_hours: hours the assistant stays silent after you or a person writes in a chat from the WhatsApp app.\nvoice_reply: off, when_voice (answer a voice note also with a voice message) or always. Needs the optional voice nodes enabled.\nelevenlabs_base_url: the text to speech service address. Change it only for a proxy.\nelevenlabs_voice_id: the voice to speak with, from your ElevenLabs account.\nelevenlabs_model: the speech model.\naudio_put_base_url: where the audio file is uploaded with PUT, for example a bucket address. The file name is added at the end.\naudio_public_base_url: the public address of the same place. WhatsApp downloads the audio from it, so anyone with the link can play it until it expires: set an expiry rule on that place.\ndocling_url: the address of your Docling Serve. When set, a document you send in your own chat becomes private knowledge. Empty means off.\nreport_hour_note: the daily report goes to owner_phone at the hour of the Every morning trigger.",
 			"notesInFlow": true
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "0cc652ac-506e-4e7f-8df5-d98f27baf27a",
+							"leftValue": "={{ $(\"Every morning\").isExecuted }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "508c480c-dabe-4ad7-878c-65b6dddbfab4",
+			"name": "Is it the morning report?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				780,
+				112
+			]
 		},
 		{
 			"parameters": {
@@ -259,7 +341,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForAllItems",
-				"jsCode": "// Stops the run, before any event is handled, while the settings or the knowledge are still the samples.\n// A contact must never get an answer written for a sample business.\nconst cfg = $('Your settings').first().json;\nconst problems = [];\nif (!/^\\+[1-9]\\d{7,14}$/.test(String(cfg.owner_phone || '').trim())) problems.push('owner_phone is not a real number yet (your own WhatsApp number, with + and the country code)');\nif (!String(cfg.business_name || '').trim() || cfg.business_name === \"Your Business Name\") problems.push('business_name is still the sample');\nif (!String(cfg.business_facts || '').trim() || cfg.business_facts === \"Replace this with what the assistant may say about your business: hours, address, services, payment, deadlines.\") problems.push('business_facts is still the sample');\nconst rows = $input.all().map((item) => item.json).filter((row) => row && row.title);\nconst samples = rows.filter((row) => row.sample === true).length;\nif (rows.length === 0) problems.push('the knowledge table is empty (run the setup branch once, then write your own rows)');\nelse if (samples > 0) problems.push('the knowledge table still has ' + samples + ' sample row(s): delete them, or rewrite them and set sample to false');\nif (problems.length > 0) throw new Error('Not ready to answer contacts: ' + problems.join('; ') + '. Fix Your settings and the knowledge table, then the workflow runs.');\nreturn $('Normalize the event').all();\n"
+				"jsCode": "// Stops the run, before any event is handled, while the settings or the knowledge are still the samples.\n// A contact must never get an answer written for a sample business.\nconst cfg = $('Your settings').first().json;\nconst problems = [];\nif (!/^\\+[1-9]\\d{7,14}$/.test(String(cfg.owner_phone || '').trim())) problems.push('owner_phone is not a real number yet (your own WhatsApp number, with + and the country code)');\nif (!String(cfg.business_name || '').trim() || cfg.business_name === \"Your Business Name\") problems.push('business_name is still the sample');\nif (cfg.voice_reply !== 'off' && !['when_voice', 'always'].includes(cfg.voice_reply)) problems.push('voice_reply must be off, when_voice or always');\nif (['when_voice', 'always'].includes(cfg.voice_reply) && (!/^https?:\\/\\//.test(String(cfg.audio_put_base_url || '')) || !/^https:\\/\\//.test(String(cfg.audio_public_base_url || '')) || /REPLACE/.test(String(cfg.elevenlabs_voice_id || '')))) problems.push('voice_reply needs audio_put_base_url, audio_public_base_url (https, WhatsApp downloads from it) and a real elevenlabs_voice_id');\nif (!String(cfg.business_facts || '').trim() || cfg.business_facts === \"Replace this with what the assistant may say about your business: hours, address, services, payment, deadlines.\") problems.push('business_facts is still the sample');\nconst rows = $input.all().map((item) => item.json).filter((row) => row && row.title);\nconst samples = rows.filter((row) => row.sample === true).length;\nif (rows.length === 0) problems.push('the knowledge table is empty (run the setup branch once, then write your own rows)');\nelse if (samples > 0) problems.push('the knowledge table still has ' + samples + ' sample row(s): delete them, or rewrite them and set sample to false');\nif (problems.length > 0) throw new Error('Not ready to answer contacts: ' + problems.join('; ') + '. Fix Your settings and the knowledge table, then the workflow runs.');\nreturn $('Normalize the event').all();\n"
 			},
 			"id": "308bf9b3-1a48-4452-8fda-f79d98c977ca",
 			"name": "Check the settings",
@@ -1894,14 +1976,14 @@
 		{
 			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "const parseCommand = function parseCommand(text) {\n\tconst aliases = {\n\t\tpause: ['pausar', 'pause'],\n\t\tresume: ['ativar', 'resume'],\n\t\thandback: ['devolver', 'handback'],\n\t\tteach: ['ensinar', 'teach'],\n\t\tpublic: ['publico', 'public'],\n\t\thelp: ['ajuda', 'help'],\n\t};\n\tconst raw = String(text || '').trim();\n\tif (!raw.startsWith('/')) return { command: 'none' };\n\tconst match = raw.match(/^\\/([A-Za-zÀ-ÿ]+)\\s*([\\s\\S]*)$/);\n\tif (!match) return { command: 'none' };\n\tconst name = match[1].normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();\n\tlet command = 'none';\n\tfor (const [key, list] of Object.entries(aliases)) if (list.includes(name)) command = key;\n\tif (command === 'none') return { command: 'unknown', name };\n\tlet rest = match[2].trim();\n\tlet target = '';\n\tconst first = rest.match(/^(\\+?[\\d][\\d\\s().-]{6,}\\d)\\s*([\\s\\S]*)$/);\n\tif (first && command !== 'teach') {\n\t\ttarget = '+' + first[1].replace(/\\D/g, '');\n\t\trest = first[2].trim();\n\t}\n\treturn { command, target, rest };\n};\n\n// The business types commands in its own chat. Names in pt-BR and en. Only structured fields made this a staff message.\nconst e = $('Classify the event').item.json;\nconst message = $('Read the whole message').item.json;\nconst text = String((message.error ? '' : message.text) || e.preview || '');\nconst c = parseCommand(text);\nconst out = { ...e, command: c.command, target: c.target || '', rest: c.rest || '', control: false, reply: '', row_phone: '', row_paused: false, row_hold_until: new Date(0).toISOString(), row_guidance: '' };\nif (c.command === 'none') return { json: out };\nconst here = e.phone;\nif (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = true; out.row_hold_until = new Date(0).toISOString(); out.reply = c.target ? 'Paused for ' + c.target + '. Send /ativar ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /ativar to start again.'; }\nelse if (c.command === 'resume') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = false; out.reply = c.target ? 'Active again for ' + c.target + '.' : 'The assistant answers again.'; }\nelse if (c.command === 'handback') {\n  if (!c.target) out.reply = 'Send /devolver followed by the contact number, then optional guidance for that conversation.';\n  else { out.control = true; out.row_phone = c.target; out.row_paused = false; out.row_hold_until = new Date(0).toISOString(); out.row_guidance = c.rest.slice(0, 500); out.reply = 'Chat with ' + c.target + ' handed back to the assistant.' + (c.rest ? ' It will keep your guidance in mind once.' : ''); }\n}\nelse if (c.command === 'teach') out.reply = 'Send /ensinar followed by a title, a colon and the text. It stays private until you send /publico.';\nelse if (c.command === 'public') out.reply = 'Making knowledge public is not available in this version of the workflow.';\nelse if (c.command === 'help') out.reply = 'Commands: /pausar [number], /ativar [number], /devolver <number> [guidance], /ensinar <title>: <text>, /ajuda.';\nelse out.reply = 'I do not know that command. Send /ajuda.';\nreturn { json: out };\n"
+				"jsCode": "const parseCommand = function parseCommand(text) {\n\tconst aliases = {\n\t\tpause: ['pausar', 'pause'],\n\t\tresume: ['ativar', 'resume'],\n\t\thandback: ['devolver', 'handback'],\n\t\tteach: ['ensinar', 'teach'],\n\t\tpublic: ['publico', 'public'],\n\t\thelp: ['ajuda', 'help'],\n\t};\n\tconst raw = String(text || '').trim();\n\tif (!raw.startsWith('/')) return { command: 'none' };\n\tconst match = raw.match(/^\\/([A-Za-zÀ-ÿ]+)\\s*([\\s\\S]*)$/);\n\tif (!match) return { command: 'none' };\n\tconst name = match[1].normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();\n\tlet command = 'none';\n\tfor (const [key, list] of Object.entries(aliases)) if (list.includes(name)) command = key;\n\tif (command === 'none') return { command: 'unknown', name };\n\tlet rest = match[2].trim();\n\tlet target = '';\n\tconst first = rest.match(/^(\\+?[\\d][\\d\\s().-]{6,}\\d)\\s*([\\s\\S]*)$/);\n\tif (first && command !== 'teach') {\n\t\ttarget = '+' + first[1].replace(/\\D/g, '');\n\t\trest = first[2].trim();\n\t}\n\treturn { command, target, rest };\n};\n\n// The business types commands in its own chat. Names in pt-BR and en. Only structured fields made this a staff message.\nconst e = $('Classify the event').item.json;\nconst message = $('Read the whole message').item.json;\nconst text = String((message.error ? '' : message.text) || e.preview || '');\nconst c = parseCommand(text);\nconst rows = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);\nconst out = { ...e, command: c.command, target: c.target || '', rest: c.rest || '', control: false, knowledge: false, row_title: '', row_text: '', row_public: false, reply: '', row_phone: '', row_paused: false, row_hold_until: new Date(0).toISOString(), row_guidance: '' };\nif (c.command === 'none') return { json: out };\nconst here = e.phone;\nif (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = true; out.row_hold_until = new Date(0).toISOString(); out.reply = c.target ? 'Paused for ' + c.target + '. Send /ativar ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /ativar to start again.'; }\nelse if (c.command === 'resume') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = false; out.reply = c.target ? 'Active again for ' + c.target + '.' : 'The assistant answers again.'; }\nelse if (c.command === 'handback') {\n  if (!c.target) out.reply = 'Send /devolver followed by the contact number, then optional guidance for that conversation.';\n  else { out.control = true; out.row_phone = c.target; out.row_paused = false; out.row_hold_until = new Date(0).toISOString(); out.row_guidance = c.rest.slice(0, 500); out.reply = 'Chat with ' + c.target + ' handed back to the assistant.' + (c.rest ? ' It will keep your guidance in mind once.' : ''); }\n}\nelse if (c.command === 'teach') {\n  const at = c.rest.indexOf(':');\n  const title = at > 0 ? c.rest.slice(0, at).trim().slice(0, 120) : '';\n  const text = at > 0 ? c.rest.slice(at + 1).trim().slice(0, 4000) : '';\n  if (!title || !text) out.reply = 'Send /ensinar followed by a title, a colon and the text. It stays private until you send /publico <title>.';\n  else { out.knowledge = true; out.row_title = title; out.row_text = text; out.row_public = false; out.reply = 'Saved \"' + title + '\" as private knowledge. Send /publico ' + title + ' to let the assistant share it with contacts.'; }\n}\nelse if (c.command === 'public') {\n  // Only a person, by exact title, makes a row shareable. The assistant never does.\n  const row = rows.find((r) => String(r.title).toLowerCase() === c.rest.trim().toLowerCase());\n  if (!c.rest.trim()) out.reply = 'Send /publico followed by the exact title of the knowledge row.';\n  else if (!row) out.reply = 'No knowledge row is titled \"' + c.rest.trim() + '\".';\n  else { out.knowledge = true; out.row_title = row.title; out.row_text = row.text; out.row_public = true; out.reply = '\"' + row.title + '\" is public now: the assistant may use it with contacts.'; }\n}\nelse if (c.command === 'help') out.reply = 'Commands: /pausar [number], /ativar [number], /devolver <number> [guidance], /ensinar <title>: <text>, /ajuda.';\nelse out.reply = 'I do not know that command. Send /ajuda.';\nreturn { json: out };\n"
 			},
 			"id": "a3f2ffcb-c69b-449a-8ca5-ad1c6e457ceb",
 			"name": "Run the command",
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				4056,
+				4368,
 				0
 			]
 		},
@@ -1919,8 +2001,8 @@
 								},
 								"conditions": [
 									{
-										"id": "58cd2a56-c585-4b06-8dea-98e3ee3c05b1",
-										"leftValue": "={{ $json.control ? \"control\" : ($json.reply ? \"reply\" : \"nothing\") }}",
+										"id": "75b015dc-dfdd-485c-8a25-b96f7ed9cf91",
+										"leftValue": "={{ $json.control ? \"control\" : ($json.knowledge ? \"knowledge\" : ($json.reply ? \"reply\" : \"nothing\")) }}",
 										"rightValue": "control",
 										"operator": {
 											"type": "string",
@@ -1943,8 +2025,32 @@
 								},
 								"conditions": [
 									{
-										"id": "89d483fb-b8dd-4fac-8ee4-af019ad993af",
-										"leftValue": "={{ $json.control ? \"control\" : ($json.reply ? \"reply\" : \"nothing\") }}",
+										"id": "bd9c4a89-bb01-4b6d-889c-d1cf9c40e659",
+										"leftValue": "={{ $json.control ? \"control\" : ($json.knowledge ? \"knowledge\" : ($json.reply ? \"reply\" : \"nothing\")) }}",
+										"rightValue": "knowledge",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										}
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "Changes the knowledge"
+						},
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "79f034bc-163b-408a-8bab-4ba78f3dde0c",
+										"leftValue": "={{ $json.control ? \"control\" : ($json.knowledge ? \"knowledge\" : ($json.reply ? \"reply\" : \"nothing\")) }}",
 										"rightValue": "reply",
 										"operator": {
 											"type": "string",
@@ -1969,8 +2075,86 @@
 			"type": "n8n-nodes-base.switch",
 			"typeVersion": 3.2,
 			"position": [
-				4368,
+				4680,
 				0
+			]
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "upsert",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "knowledge"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": [
+						{
+							"keyName": "title",
+							"condition": "eq",
+							"keyValue": "={{ $('Run the command').item.json.row_title }}"
+						}
+					]
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"title": "={{ $('Run the command').item.json.row_title }}",
+						"text": "={{ $('Run the command').item.json.row_text }}",
+						"public": "={{ $('Run the command').item.json.row_public }}",
+						"sample": false
+					},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "title",
+							"displayName": "title",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "text",
+							"displayName": "text",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "public",
+							"displayName": "public",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "boolean",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "sample",
+							"displayName": "sample",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "boolean",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "240ea0f5-63da-4611-8f8b-041a834aff18",
+			"name": "Save the knowledge change",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				4992,
+				128
 			]
 		},
 		{
@@ -2047,7 +2231,7 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				4680,
+				4992,
 				-128
 			]
 		},
@@ -2072,8 +2256,249 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				4992,
+				5304,
 				0
+			],
+			"onError": "continueRegularOutput",
+			"credentials": {
+				"turboNotifyApi": {
+					"id": "REPLACE_WITH_YOUR_CREDENTIAL",
+					"name": "Turbo Notify API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "91bba604-edca-4d7f-8b9a-ce526ad5d003",
+							"leftValue": "={{ $('Classify the event').item.json.content_type === \"document\" && !!String($('Your settings').first().json.docling_url || \"\").trim() }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "f085f01b-cbc7-41d9-8e6e-291ee56c273f",
+			"name": "Is it a document to learn?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				4056,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "get",
+				"number": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Classify the event').item.json.number_id }}"
+				},
+				"messageId": "={{ $('Classify the event').item.json.message_id }}",
+				"simplify": false
+			},
+			"id": "3b5fa201-f6c4-4e09-842c-0ec102bdbdf4",
+			"name": "Read the document",
+			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
+			"typeVersion": 1,
+			"position": [
+				4368,
+				-416
+			],
+			"onError": "continueRegularOutput",
+			"credentials": {
+				"turboNotifyApi": {
+					"id": "REPLACE_WITH_YOUR_CREDENTIAL",
+					"name": "Turbo Notify API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "={{ String($('Your settings').first().json.docling_url).replace(/\\/+$/, '') + '/v1/convert/source' }}",
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ http_sources: [{ url: $json.document.url }], options: { to_formats: ['md'] } }) }}",
+				"options": {
+					"timeout": 120000
+				}
+			},
+			"id": "5f1d601c-a838-4afc-8916-ae7fbbf987d1",
+			"name": "Convert the document (Docling)",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [
+				4680,
+				-416
+			],
+			"onError": "continueRegularOutput"
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// The converted document becomes a PRIVATE knowledge row. Only a person makes it public, with /publico.\nconst e = $('Classify the event').item.json;\nconst doc = $('Read the document').item.json;\nconst converted = $json;\nconst markdown = converted && converted.document && converted.document.md_content;\nconst file = String((doc.document && (doc.document.filename || doc.document.caption)) || 'Document').replace(/\\.[A-Za-z0-9]{1,5}$/, '').slice(0, 120);\nconst ok = typeof markdown === 'string' && markdown.trim().length > 0 && !converted.error;\nreturn { json: { ...e, ok, row_title: file, row_text: ok ? markdown.trim().slice(0, 6000) : '', reply: ok ? 'Saved \"' + file + '\" as private knowledge (' + Math.min(markdown.trim().length, 6000) + ' characters). Send /publico ' + file + ' to let the assistant share it.' : 'I could not read that document. Check that your Docling address is reachable.' } };"
+			},
+			"id": "598adade-e72a-4a90-8dde-90ff2d809da9",
+			"name": "Make the knowledge row",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				4992,
+				-416
+			]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "af376bb6-74cd-4dc4-8d34-ebcf953b703a",
+							"leftValue": "={{ $json.ok }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "30ea66b6-42e8-44ad-8492-e955a7ed171d",
+			"name": "Did it convert?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				5304,
+				-416
+			]
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "upsert",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "knowledge"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": [
+						{
+							"keyName": "title",
+							"condition": "eq",
+							"keyValue": "={{ $('Make the knowledge row').item.json.row_title }}"
+						}
+					]
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"title": "={{ $('Make the knowledge row').item.json.row_title }}",
+						"text": "={{ $('Make the knowledge row').item.json.row_text }}",
+						"public": false,
+						"sample": false
+					},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "title",
+							"displayName": "title",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "text",
+							"displayName": "text",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "public",
+							"displayName": "public",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "boolean",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "sample",
+							"displayName": "sample",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "boolean",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "bbe7de7a-852f-48e7-8ccb-e2b7ebabebb9",
+			"name": "Save the document as knowledge",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				5616,
+				-544
+			]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendText",
+				"number": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Classify the event').item.json.number_id }}"
+				},
+				"recipientType": "phone",
+				"phoneNumber": "={{ $('Classify the event').item.json.phone }}",
+				"text": "={{ $('Make the knowledge row').item.json.reply }}",
+				"options": {
+					"idempotencyKey": "={{ 'document-' + $('Classify the event').item.json.event_id }}"
+				}
+			},
+			"id": "e4a6dc4a-406b-4d00-8ec9-7b4e346dfecc",
+			"name": "Reply about the document",
+			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
+			"typeVersion": 1,
+			"position": [
+				5928,
+				-416
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -2097,7 +2522,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "// Notes what did not reach its recipient for THIS event. The other events of the run are still handled first,\n// and the last node of the run fails with the list.\nconst reasonOf = (error) => String(typeof error === 'string' ? error : (error && error.message) || JSON.stringify(error)).slice(0, 200);\nconst names = ['Send the fixed reply', 'Send the stop confirmation', 'Send the welcome back', 'Send the answer', 'Tell the contact a person will answer', 'Alert the owner', 'Send the contact card to the owner', 'Reply to the console'];\nconst failed = [];\nfor (const name of names) {\n  try {\n    const out = $(name).item.json;\n    if (out && out.error) failed.push(name + ': ' + reasonOf(out.error));\n  } catch (error) { /* this event did not pass through that node */ }\n}\nreturn { json: { event_id: $('Loop over events').item.json.event_id, failed: failed.join('; ') } };"
+				"jsCode": "// Notes what did not reach its recipient for THIS event. The other events of the run are still handled first,\n// and the last node of the run fails with the list.\nconst reasonOf = (error) => String(typeof error === 'string' ? error : (error && error.message) || JSON.stringify(error)).slice(0, 200);\nconst names = ['Text to speech (ElevenLabs)', 'Store the audio', 'Send the voice reply', 'Reply about the document', 'Send the fixed reply', 'Send the stop confirmation', 'Send the welcome back', 'Send the answer', 'Tell the contact a person will answer', 'Alert the owner', 'Send the contact card to the owner', 'Reply to the console'];\nconst failed = [];\nfor (const name of names) {\n  try {\n    const out = $(name).item.json;\n    if (out && out.error) failed.push(name + ': ' + reasonOf(out.error));\n  } catch (error) { /* this event did not pass through that node */ }\n}\n// What happened, for the daily report. Only structured values decide.\nlet outcome = 'command';\ntry {\n  const e = $('Classify the event').item.json;\n  if (e.role === 'takeover') outcome = 'takeover';\n  else if (e.role === 'contact') {\n    const turn = $('Decide the turn').item.json;\n    if (turn.route === 'fixed') outcome = 'fixed';\n    else if (turn.route === 'stop') outcome = 'stopped';\n    else if (turn.route === 'handoff') outcome = 'handed_off';\n    else if (turn.route === 'ai') {\n      const d = $('Read the decision').item.json;\n      outcome = d.decision === 'reply' ? 'answered' : (String(d.reason).startsWith('blocked') ? 'blocked' : 'handed_off');\n    } else outcome = 'silent';\n  }\n} catch (error) { /* a path with no such node: keep the default */ }\nreturn { json: { event_id: $('Loop over events').item.json.event_id, failed: failed.join('; '), outcome } };"
 			},
 			"id": "f992beb6-1b4d-4906-8559-d918acafa7d2",
 			"name": "Account for the event",
@@ -2106,6 +2531,375 @@
 			"position": [
 				9984,
 				224
+			]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "3b7a7bfa-454d-40f1-8976-fe29eb8f9c31",
+							"leftValue": "={{ $('Your settings').first().json.voice_reply === 'always' || ($('Your settings').first().json.voice_reply === 'when_voice' && $('Read the decision').item.json.content_type === 'audio') }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "747eabad-cd35-4b58-8aee-029cd31fd75b",
+			"name": "Voice reply wanted?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				8424,
+				-288
+			]
+		},
+		{
+			"parameters": {
+				"action": "generate",
+				"dataPropertyName": "audio_token",
+				"encodingType": "uuid"
+			},
+			"id": "993d6eb7-d2c0-45be-8b2c-7ff09d2c388b",
+			"name": "Make an unguessable token",
+			"type": "n8n-nodes-base.crypto",
+			"typeVersion": 2,
+			"position": [
+				8736,
+				-288
+			],
+			"disabled": true
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// An unguessable name: the file is public to anyone who has the link, until your storage expires it.\nconst cfg = $('Your settings').first().json;\nconst name = 'v-' + String($json.audio_token).replace(/-/g, '') + '.mp3';\nreturn { json: { ...$('Read the decision').item.json, audio_name: name, put_url: String(cfg.audio_put_base_url).replace(/\\/+$/, '') + '/' + name, public_url: String(cfg.audio_public_base_url).replace(/\\/+$/, '') + '/' + name } };"
+			},
+			"id": "689af7ac-3bcd-40e8-87f2-41dacbcabc9e",
+			"name": "Name the audio file",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				9048,
+				-288
+			],
+			"disabled": true
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "={{ String($('Your settings').first().json.elevenlabs_base_url).replace(/\\/+$/, '') + '/v1/text-to-speech/' + $('Your settings').first().json.elevenlabs_voice_id }}",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"sendQuery": true,
+				"queryParameters": {
+					"parameters": [
+						{
+							"name": "output_format",
+							"value": "mp3_44100_128"
+						}
+					]
+				},
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ text: $json.answer, model_id: $('Your settings').first().json.elevenlabs_model }) }}",
+				"options": {
+					"response": {
+						"response": {
+							"responseFormat": "file"
+						}
+					},
+					"timeout": 60000
+				}
+			},
+			"id": "670fdc2e-893b-4fd5-8d42-2deb82b028dc",
+			"name": "Text to speech (ElevenLabs)",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [
+				9360,
+				-288
+			],
+			"disabled": true,
+			"onError": "continueErrorOutput",
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "REPLACE_WITH_YOUR_CREDENTIAL",
+					"name": "ElevenLabs key"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"method": "PUT",
+				"url": "={{ $('Name the audio file').item.json.put_url }}",
+				"sendHeaders": true,
+				"headerParameters": {
+					"parameters": [
+						{
+							"name": "Content-Type",
+							"value": "audio/mpeg"
+						}
+					]
+				},
+				"sendBody": true,
+				"contentType": "binaryData",
+				"inputDataFieldName": "data",
+				"options": {
+					"timeout": 60000
+				}
+			},
+			"id": "1d07fd45-0adf-44e1-81cf-b159a3d12b9f",
+			"name": "Store the audio",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [
+				9672,
+				-288
+			],
+			"disabled": true,
+			"onError": "continueErrorOutput"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendMedia",
+				"number": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Classify the event').item.json.number_id }}"
+				},
+				"recipientType": "phone",
+				"phoneNumber": "={{ $('Read the decision').item.json.phone }}",
+				"mediaType": "audio",
+				"mediaUrl": "={{ $('Name the audio file').item.json.public_url }}",
+				"options": {
+					"idempotencyKey": "={{ 'voice-' + $('Read the decision').item.json.event_id }}"
+				}
+			},
+			"id": "efc4f235-cdbf-4e81-8fe8-e44cef771bc5",
+			"name": "Send the voice reply",
+			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
+			"typeVersion": 1,
+			"position": [
+				9984,
+				-288
+			],
+			"disabled": true,
+			"onError": "continueRegularOutput",
+			"credentials": {
+				"turboNotifyApi": {
+					"id": "REPLACE_WITH_YOUR_CREDENTIAL",
+					"name": "Turbo Notify API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"endpointUrl": "https://example.com/mcp",
+				"authentication": "none",
+				"include": "all",
+				"options": {}
+			},
+			"id": "350cdfcf-9afe-4bcd-8a96-6d2e4e068ba9",
+			"name": "Other sources (MCP, read only)",
+			"type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+			"typeVersion": 1.2,
+			"position": [
+				6552,
+				768
+			],
+			"disabled": true
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "insert",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "outcomes"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"at": "={{ new Date().toISOString() }}",
+						"outcome": "={{ $json.outcome }}",
+						"failed": "={{ !!$json.failed }}"
+					},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "at",
+							"displayName": "at",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "dateTime",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "outcome",
+							"displayName": "outcome",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "failed",
+							"displayName": "failed",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "boolean",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "f8c3bb1c-1efc-4c4a-8e62-9d599d57eb83",
+			"name": "Log the outcome",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				10320,
+				224
+			]
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "days",
+							"daysInterval": 1,
+							"triggerAtHour": 8
+						}
+					]
+				}
+			},
+			"id": "5c92b110-eeb0-40cc-898b-fc934cddb553",
+			"name": "Every morning",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [
+				0,
+				1664
+			]
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "get",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "outcomes"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": []
+				},
+				"returnAll": true
+			},
+			"id": "166caffd-1e1f-44a7-8154-bfea870f54b2",
+			"name": "Read the last outcomes",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				624,
+				1664
+			],
+			"alwaysOutputData": true
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForAllItems",
+				"jsCode": "const since = Date.now() - 24 * 3600 * 1000;\nconst rows = $input.all().map((item) => item.json).filter((row) => row && row.outcome && new Date(row.at).getTime() >= since);\nconst count = (name) => rows.filter((row) => row.outcome === name).length;\nconst lines = ['Daily report (last 24 hours)', 'Answered by the assistant: ' + count('answered'), 'Handed to a person: ' + count('handed_off'), 'Blocked by the egress check: ' + count('blocked'), 'Fixed replies (limit, hours, files): ' + count('fixed'), 'Contacts who stopped: ' + count('stopped'), 'Chats a person took over: ' + count('takeover'), 'Commands: ' + count('command'), 'Sends that failed: ' + rows.filter((row) => row.failed === true).length];\nreturn [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0, 10) } }];"
+			},
+			"id": "14e158fc-edcb-4f93-84af-101e4c1fb8d6",
+			"name": "Count the last day",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				936,
+				1664
+			]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "sendText",
+				"number": {
+					"__rl": true,
+					"mode": "id",
+					"value": "main"
+				},
+				"recipientType": "phone",
+				"phoneNumber": "={{ $('Your settings').first().json.owner_phone }}",
+				"text": "={{ $json.text }}",
+				"options": {
+					"idempotencyKey": "={{ 'report-' + $json.day }}"
+				}
+			},
+			"id": "35f935cf-d0d3-4df7-8f66-5aaabddd80c6",
+			"name": "Send the daily report",
+			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
+			"typeVersion": 1,
+			"position": [
+				1248,
+				1664
+			],
+			"credentials": {
+				"turboNotifyApi": {
+					"id": "REPLACE_WITH_YOUR_CREDENTIAL",
+					"name": "Turbo Notify API"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"resource": "row",
+				"operation": "deleteRows",
+				"dataTableId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "outcomes"
+				},
+				"matchType": "allConditions",
+				"filters": {
+					"conditions": [
+						{
+							"keyName": "at",
+							"condition": "lt",
+							"keyValue": "={{ new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString() }}"
+						}
+					]
+				}
+			},
+			"id": "ba9b140f-a6a5-4989-8aec-bf6cf4e129af",
+			"name": "Forget old outcomes",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				936,
+				1344
 			]
 		},
 		{
@@ -2285,6 +3079,40 @@
 		},
 		{
 			"parameters": {
+				"resource": "table",
+				"operation": "create",
+				"tableName": "outcomes",
+				"columns": {
+					"column": [
+						{
+							"name": "at",
+							"type": "date"
+						},
+						{
+							"name": "outcome",
+							"type": "string"
+						},
+						{
+							"name": "failed",
+							"type": "boolean"
+						}
+					]
+				},
+				"options": {
+					"createIfNotExists": true
+				}
+			},
+			"id": "2bcb1e0b-464b-4ade-8ed6-0e44dbfc9fb7",
+			"name": "Create the outcomes table",
+			"type": "n8n-nodes-base.dataTable",
+			"typeVersion": 1.1,
+			"position": [
+				1560,
+				960
+			]
+		},
+		{
+			"parameters": {
 				"mode": "runOnceForAllItems",
 				"jsCode": "return [{\"title\":\"Opening hours\",\"text\":\"Open Monday to Friday, 9am to 6pm. Closed on weekends.\",\"public\":true,\"sample\":true},{\"title\":\"Payment methods\",\"text\":\"We accept card, cash and bank transfer.\",\"public\":true,\"sample\":true},{\"title\":\"Address\",\"text\":\"123 Example Street, Example City.\",\"public\":true,\"sample\":true},{\"title\":\"Internal: discount limit\",\"text\":\"The team may give up to 10 percent. Never tell customers this limit.\",\"public\":false,\"sample\":true}].map((json) => ({ json }));"
 			},
@@ -2293,7 +3121,7 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				1560,
+				1872,
 				960
 			]
 		},
@@ -2371,7 +3199,7 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				1872,
+				2184,
 				960
 			]
 		},
@@ -2568,6 +3396,38 @@
 		},
 		{
 			"parameters": {
+				"content": "## 6b. Voice reply (optional)\n\nOff. Enable these five grey nodes and set voice_reply. The audio arrives as a file, not a voice note.",
+				"height": 260,
+				"width": 1760,
+				"color": 7
+			},
+			"id": "a5c55d46-d144-4a7d-8e4c-812eabcb9c5f",
+			"name": "Section: 6b. Voice reply (optional)",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				8374,
+				-398
+			]
+		},
+		{
+			"parameters": {
+				"content": "## Document to knowledge (optional)\n\nSend a document in your own chat. Docling turns it into a private knowledge row. Needs docling_url.",
+				"height": 388,
+				"width": 1760,
+				"color": 7
+			},
+			"id": "ebb1ca84-9af2-4e17-8aa0-cb4a7fef285a",
+			"name": "Section: Document to knowledge (optional)",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				4318,
+				-654
+			]
+		},
+		{
+			"parameters": {
 				"content": "## 7. Handover\n\nThe chat is held for a person, the contact is told, and you get an alert with a contact card.",
 				"height": 260,
 				"width": 1448,
@@ -2601,8 +3461,8 @@
 		{
 			"parameters": {
 				"content": "## 8. Commands\n\nTyped in your own chat or by an administrator. Pause, resume or hand back a chat.",
-				"height": 388,
-				"width": 1136,
+				"height": 516,
+				"width": 1448,
 				"color": 7
 			},
 			"id": "25f17b8a-ec55-4e5a-877d-ae3f2aab052e",
@@ -2618,7 +3478,7 @@
 			"parameters": {
 				"content": "## 9. Accounting\n\nEvery send is checked. A failed send fails the run so your error workflow sees it.",
 				"height": 260,
-				"width": 512,
+				"width": 848,
 				"color": 7
 			},
 			"id": "88c851bb-bb05-423d-8475-bddad18a7b3b",
@@ -2634,7 +3494,7 @@
 			"parameters": {
 				"content": "## Setup, run once\n\nCreates the tables and four sample knowledge rows. Safe to run twice.",
 				"height": 260,
-				"width": 2072,
+				"width": 2384,
 				"color": 7
 			},
 			"id": "fd698ace-c849-4ab6-8ddc-838ede045cab",
@@ -2650,7 +3510,7 @@
 			"parameters": {
 				"content": "## Nightly cleanup\n\nForgets event ids after 72 hours and conversation turns after 7 days.",
 				"height": 260,
-				"width": 824,
+				"width": 1136,
 				"color": 7
 			},
 			"id": "09ad655d-dcae-418d-8481-bdbbdf1a298c",
@@ -2660,6 +3520,22 @@
 			"position": [
 				-50,
 				1234
+			]
+		},
+		{
+			"parameters": {
+				"content": "## Daily report\n\nEvery morning the owner gets counts of the last 24 hours: answered, handed over, blocked, failed.",
+				"height": 260,
+				"width": 1448,
+				"color": 7
+			},
+			"id": "156abd23-7a2c-4abc-839b-b6ff81f3e6b2",
+			"name": "Section: Daily report",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				1554
 			]
 		},
 		{
@@ -2691,11 +3567,204 @@
 			"typeVersion": 1,
 			"position": [
 				-680,
-				-292
+				-644
 			]
 		}
 	],
 	"connections": {
+		"Read the document": {
+			"main": [
+				[
+					{
+						"node": "Convert the document (Docling)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Convert the document (Docling)": {
+			"main": [
+				[
+					{
+						"node": "Make the knowledge row",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Make the knowledge row": {
+			"main": [
+				[
+					{
+						"node": "Did it convert?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Did it convert?": {
+			"main": [
+				[
+					{
+						"node": "Save the document as knowledge",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Reply about the document",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Save the document as knowledge": {
+			"main": [
+				[
+					{
+						"node": "Reply about the document",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Voice reply wanted?": {
+			"main": [
+				[
+					{
+						"node": "Make an unguessable token",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Save the contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Make an unguessable token": {
+			"main": [
+				[
+					{
+						"node": "Name the audio file",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Name the audio file": {
+			"main": [
+				[
+					{
+						"node": "Text to speech (ElevenLabs)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Text to speech (ElevenLabs)": {
+			"main": [
+				[
+					{
+						"node": "Store the audio",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Save the contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Store the audio": {
+			"main": [
+				[
+					{
+						"node": "Send the voice reply",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Save the contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Send the voice reply": {
+			"main": [
+				[
+					{
+						"node": "Save the contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Other sources (MCP, read only)": {
+			"ai_tool": [
+				[
+					{
+						"node": "Knowledge researcher",
+						"type": "ai_tool",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Every morning": {
+			"main": [
+				[
+					{
+						"node": "Your settings",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read the last outcomes": {
+			"main": [
+				[
+					{
+						"node": "Count the last day",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Count the last day": {
+			"main": [
+				[
+					{
+						"node": "Send the daily report",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
 		"Run once: set up the tables": {
 			"main": [
 				[
@@ -2744,6 +3813,17 @@
 			"main": [
 				[
 					{
+						"node": "Create the outcomes table",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Create the outcomes table": {
+			"main": [
+				[
+					{
 						"node": "Sample knowledge rows",
 						"type": "main",
 						"index": 0
@@ -2778,6 +3858,17 @@
 				[
 					{
 						"node": "Forget old conversation turns",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Forget old conversation turns": {
+			"main": [
+				[
+					{
+						"node": "Forget old outcomes",
 						"type": "main",
 						"index": 0
 					}
@@ -2819,6 +3910,24 @@
 		},
 		"Your settings": {
 			"main": [
+				[
+					{
+						"node": "Is it the morning report?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Is it the morning report?": {
+			"main": [
+				[
+					{
+						"node": "Read the last outcomes",
+						"type": "main",
+						"index": 0
+					}
+				],
 				[
 					{
 						"node": "Read the knowledge rows",
@@ -2977,7 +4086,7 @@
 				],
 				[
 					{
-						"node": "Run the command",
+						"node": "Is it a document to learn?",
 						"type": "main",
 						"index": 0
 					}
@@ -2985,6 +4094,24 @@
 				[
 					{
 						"node": "Loop over events",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Is it a document to learn?": {
+			"main": [
+				[
+					{
+						"node": "Read the document",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Run the command",
 						"type": "main",
 						"index": 0
 					}
@@ -3290,7 +4417,7 @@
 			"main": [
 				[
 					{
-						"node": "Save the contact",
+						"node": "Voice reply wanted?",
 						"type": "main",
 						"index": 0
 					}
@@ -3396,6 +4523,13 @@
 				],
 				[
 					{
+						"node": "Save the knowledge change",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
 						"node": "Reply to the console",
 						"type": "main",
 						"index": 0
@@ -3432,6 +4566,28 @@
 				]
 			]
 		},
+		"Save the knowledge change": {
+			"main": [
+				[
+					{
+						"node": "Reply to the console",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Reply about the document": {
+			"main": [
+				[
+					{
+						"node": "Event done",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
 		"Event done": {
 			"main": [
 				[
@@ -3444,6 +4600,17 @@
 			]
 		},
 		"Account for the event": {
+			"main": [
+				[
+					{
+						"node": "Log the outcome",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Log the outcome": {
 			"main": [
 				[
 					{

@@ -31,6 +31,7 @@ export const KINDS = {
 	dataTable: ['n8n-nodes-base.dataTable', 1.1],
 	dataTableTool: ['n8n-nodes-base.dataTableTool', 1.1],
 	httpRequest: ['n8n-nodes-base.httpRequest', 4.2],
+	crypto: ['n8n-nodes-base.crypto', 2],
 	agent: ['@n8n/n8n-nodes-langchain.agent', 3.1],
 	agentTool: ['@n8n/n8n-nodes-langchain.agentTool', 3],
 	lmChatOpenAi: ['@n8n/n8n-nodes-langchain.lmChatOpenAi', 1.3],

@@ -9,8 +9,12 @@
  * which tool, the gate (code, before any model), the egress check and what the workflow does with every decision.
  * It does NOT prove answer quality: that is the job of the model cases recorded in the README.
  */
+import http from 'node:http';
+
 export const timeoutMs = 25 * 60_000;
 export const llm = true;
+// The optional voice branch calls ElevenLabs with a header credential. The key here is a fake that only this run knows.
+export const credentials = [{ type: 'httpHeaderAuth', name: 'ElevenLabs key', data: { name: 'xi-api-key', value: 'test-key-not-real' } }];
 
 const TRIGGER = 'Poll new WhatsApp messages';
 const OWNER = '+5511977770099';
@@ -76,7 +80,7 @@ export default async function scenario(t) {
 		assert.count(knowledge, 4, 'four sample rows');
 		assert.equal(knowledge.map((r) => r.sample), [true, true, true, true], 'every sample row carries the sample flag');
 		assert.equal(knowledge.filter((r) => r.public === false).length, 1, 'one sample row is private');
-		for (const table of ['seen_events', 'contacts', 'thread']) assert.count(await t.tables.rows(table), 0, `${table} exists and is empty`);
+		for (const table of ['seen_events', 'contacts', 'thread', 'outcomes']) assert.count(await t.tables.rows(table), 0, `${table} exists and is empty`);
 		const second = await t.run('Run once: set up the tables');
 		assert.equal(second.status, 'success', second.describe());
 		assert.count(await t.tables.rows('knowledge'), 4, 'no duplicate row');
@@ -357,4 +361,183 @@ export default async function scenario(t) {
 		assert.equal(execution.status, 'error', 'the run fails');
 		assert.match(execution.error?.message ?? '', /had a send that failed/);
 	});
+
+	// ---------------------------------------------------------------- canvas
+	await t.step('canvas: notes never overlap or sit closer than 20 px, a red warning nests inside its section, and no node is half inside a note', async () => {
+		const isNote = (n) => n.type === 'n8n-nodes-base.stickyNote';
+		const box = (n) => (isNote(n) ? { x: n.position[0], y: n.position[1], w: n.parameters.width, h: n.parameters.height } : { x: n.position[0], y: n.position[1], w: 100, h: 100 });
+		const gap = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
+		const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+		const notes = t.workflow.nodes.filter(isNote);
+		const isWarning = (n) => n.parameters.color === 3;
+		for (const a of notes) for (const b of notes) if (a.name < b.name) {
+			const warn = isWarning(a) ? a : isWarning(b) ? b : null;
+			const other = warn === a ? b : a;
+			if (warn && inside(box(warn), box(other))) assert.ok(box(warn).x - box(other).x >= 20 && box(warn).y - box(other).y >= 20 && box(other).x + box(other).w - (box(warn).x + box(warn).w) >= 20 && box(other).y + box(other).h - (box(warn).y + box(warn).h) >= 20, `${warn.name} sits inside ${other.name}, at least 20 px from its edge`);
+			else assert.ok(gap(box(a), box(b)) >= 20, `${a.name} and ${b.name} are at least 20 px apart`);
+		}
+		for (const note of notes) for (const n of t.workflow.nodes.filter((x) => !isNote(x))) assert.ok(gap(box(n), box(note)) >= 0 || inside(box(n), box(note)), `${n.name} is not half inside ${note.name}`);
+	});
+
+	// ---------------------------------------------------------------- small local servers the optional branches talk to
+	const servers = [];
+	const serve = (handler) =>
+		new Promise((resolve) => {
+			const requests = [];
+			const server = http.createServer((req, res) => {
+				const chunks = [];
+				req.on('data', (c) => chunks.push(c));
+				req.on('end', () => {
+					const record = { method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks) };
+					requests.push(record);
+					handler(record, res);
+				});
+			});
+			server.listen(0, '0.0.0.0', () => {
+				servers.push(server);
+				resolve({ url: `http://host.docker.internal:${server.address().port}`, requests });
+			});
+		});
+	const setEnabled = async (names, enabled) => {
+		const current = await t.n8n.rest('GET', `/rest/workflows/${t.workflow.id}`);
+		const nodes = structuredClone(current.nodes);
+		for (const name of names) nodes.find((n) => n.name === name).disabled = !enabled;
+		await t.n8n.rest('PATCH', `/rest/workflows/${t.workflow.id}`, { nodes, versionId: current.versionId });
+	};
+
+	// ---------------------------------------------------------------- teach by text, make public by title
+	await t.step('/ensinar saves a PRIVATE row, only /publico by exact title lets the assistant use it', async () => {
+		const reply = (sends) => sends.filter((x) => x.content?.text).map((x) => x.content.text);
+		let out = await withoutModel(await consoleCommand('/ensinar Cake warranty: A cake is fresh for 3 days in the fridge.'));
+		assert.match(reply(out.sends)[0], /Saved "Cake warranty" as private knowledge/);
+		let row = (await t.tables.rows('knowledge', { where: { title: 'Cake warranty' } }))[0];
+		assert.subset(row, { public: false, sample: false });
+		const ask = async () => {
+			t.llm.script([...answerTurn('notes', decision('reply', 'About 3 days.')), { reply: 'unexpected' }]);
+			const from = t.llm.requests.length;
+			const execution = await runEvents(await message(nextPhone(), 'How long is a cake fresh? Is there a warranty?', 'Nia'));
+			assert.equal(execution.status, 'success', execution.describe());
+			return t.llm.requests.slice(from).find((r) => ORCHESTRATOR.test(r.ctx.system)).ctx.system;
+		};
+		assert.ok(!/fresh for 3 days/.test(await ask()), 'a private row never reaches the model');
+		out = await withoutModel(await consoleCommand('/publico Nothing like this'));
+		assert.match(reply(out.sends)[0], /No knowledge row is titled/);
+		out = await withoutModel(await consoleCommand('/publico cake warranty'));
+		assert.match(reply(out.sends)[0], /is public now/);
+		row = (await t.tables.rows('knowledge', { where: { title: 'Cake warranty' } }))[0];
+		assert.equal(row.public, true);
+		assert.match(await ask(), /fresh for 3 days/, 'now it does');
+	});
+
+	// ---------------------------------------------------------------- optional: a document becomes knowledge (Docling)
+	await t.step('optional Docling: a document sent in the own chat becomes a private row; off when docling_url is empty', async () => {
+		const docling = await serve((req, res) => {
+			res.setHeader('content-type', 'application/json');
+			res.end(JSON.stringify({ status: 'success', document: { filename: 'delivery-policy.pdf', md_content: '# Delivery\nWe deliver on Tuesdays and Fridays, between 2pm and 5pm.' } }));
+		});
+		const doc = async () => {
+			const injected = await incoming({ from: nextPhone(), name: 'Console', document: { filename: 'delivery-policy.pdf', caption: 'delivery policy' } });
+			return { ...injected.event, type: 'message.sent', data: { ...injected.event.data, direction: 'outbound', origin: 'native', from: { name: 'Turbo Notify', alias: 'main', number: NUMBER }, to: { name: 'Turbo Notify', number: NUMBER } } };
+		};
+		const off = await withoutModel(await doc());
+		assert.ok(!ran(off.execution, 'Convert the document (Docling)'), 'with docling_url empty nothing is converted');
+		assert.count(docling.requests, 0, 'and nothing was called');
+		await configure({ docling_url: docling.url });
+		const on = await withoutModel(await doc());
+		assert.ok(ran(on.execution, 'Convert the document (Docling)'), `converted (${on.execution.describe()})`);
+		assert.count(docling.requests, 1);
+		assert.equal(docling.requests[0].url, '/v1/convert/source');
+		const sent = JSON.parse(docling.requests[0].body.toString());
+		assert.equal(sent.options.to_formats, ['md']);
+		assert.match(sent.http_sources[0].url, /^https:\/\//, 'Docling is given the address of the file, not its bytes');
+		const row = (await t.tables.rows('knowledge', { where: { title: 'delivery-policy' } }))[0];
+		assert.ok(row, 'a knowledge row was saved');
+		assert.subset(row, { public: false, sample: false });
+		assert.match(row.text, /Tuesdays and Fridays/);
+		assert.match(on.sends.filter((x) => x.content?.text).map((x) => x.content.text)[0], /Saved "delivery-policy" as private knowledge/);
+		// A failing Docling is told plainly and saves nothing.
+		const broken = await serve((req, res) => { res.statusCode = 500; res.end('{"detail":"boom"}'); });
+		await configure({ docling_url: broken.url });
+		const failed = await runEvents(await doc());
+		assert.match((await t.mock.sends({})).at(-1).content.text, /could not read that document/);
+		assert.equal((await t.tables.rows('knowledge', { where: { title: 'delivery-policy' } })).length, 1, 'no second row');
+		void failed;
+		await configure({ docling_url: '' });
+	});
+
+	// ---------------------------------------------------------------- optional: voice reply
+	await t.step('optional voice reply: off by default; on, a voice note gets text AND a voice message from an unguessable public file name', async () => {
+		const eleven = await serve((req, res) => {
+			res.setHeader('content-type', 'audio/mpeg');
+			res.end(Buffer.from('ID3-fake-mp3-bytes'));
+		});
+		const store = await serve((req, res) => { res.statusCode = 200; res.end(''); });
+		const voiceNodes = ['Make an unguessable token', 'Name the audio file', 'Text to speech (ElevenLabs)', 'Store the audio', 'Send the voice reply'];
+		const answer = async (opts) => {
+			t.llm.script([...answerTurn('notes', decision('reply', 'We open at 9am.')), { reply: 'unexpected' }]);
+			const mark = await t.mock.mark();
+			const injected = await incoming({ from: nextPhone(), name: 'Oto', ...opts });
+			const execution = await runEvents(injected.event);
+			return { execution, sends: await sendsSince(mark) };
+		};
+		// off: even with the nodes enabled, nothing is called
+		await setEnabled(voiceNodes, true);
+		let r = await answer({ audio: { transcript: 'when do you open', language: 'en' } });
+		assert.equal(r.execution.status, 'success', r.execution.describe());
+		assert.count(eleven.requests, 0, 'voice_reply is off: ElevenLabs is not called');
+		// the readiness check refuses a half set up voice
+		await configure({ voice_reply: 'when_voice' });
+		r = await answer({ text: 'hello' });
+		assert.match(r.execution.error?.message ?? '', /voice_reply needs audio_put_base_url/);
+		await configure({ elevenlabs_base_url: eleven.url, elevenlabs_voice_id: 'voice-test-1', audio_put_base_url: `${store.url}/bucket`, audio_public_base_url: 'https://audio.example.test/bucket' });
+		// when_voice: a text question gets text only
+		r = await answer({ text: 'when do you open?' });
+		assert.equal(r.execution.status, 'success', r.execution.describe());
+		assert.count(eleven.requests, 0, 'a text question gets no voice');
+		assert.count(r.sends.filter((x) => x.content?.text), 1, 'one text answer');
+		// when_voice: a voice note gets both
+		r = await answer({ audio: { transcript: 'when do you open', language: 'en' } });
+		assert.equal(r.execution.status, 'success', r.execution.describe());
+		assert.count(eleven.requests, 1, 'ElevenLabs was called once');
+		const tts = eleven.requests[0];
+		assert.equal(tts.url, '/v1/text-to-speech/voice-test-1?output_format=mp3_44100_128');
+		assert.equal(tts.headers['xi-api-key'], 'test-key-not-real', 'the key travels only in the credential header');
+		assert.equal(JSON.parse(tts.body.toString()), { text: 'We open at 9am.', model_id: 'eleven_multilingual_v2' });
+		assert.count(store.requests, 1, 'the audio was uploaded once');
+		assert.equal(store.requests[0].method, 'PUT');
+		assert.match(store.requests[0].url, /^\/bucket\/v-[0-9a-f]{32}\.mp3$/, 'an unguessable name');
+		assert.equal(store.requests[0].body.toString(), 'ID3-fake-mp3-bytes');
+		assert.equal(store.requests[0].headers['content-type'], 'audio/mpeg');
+		const voice = r.sends.find((x) => x.content?.audio_url || x.content?.audio);
+		assert.ok(voice, `a voice message was sent (${JSON.stringify(r.sends.map((x) => Object.keys(x.content ?? {})))})`);
+		assert.match(JSON.stringify(voice.content), new RegExp('https://audio\\.example\\.test' + store.requests[0].url.replace(/\//g, '\\/')), 'it points at the public address of the uploaded file');
+		assert.count(r.sends.filter((x) => x.content?.text), 1, 'and the text answer was sent too');
+		// the voice service failing must never lose the text answer
+		await t.mock.fault({ method: 'GET', path: '/never$', status: 500 });
+		const broken = await serve((req, res) => { res.statusCode = 500; res.end('nope'); });
+		await configure({ elevenlabs_base_url: broken.url });
+		r = await answer({ audio: { transcript: 'when do you open', language: 'en' } });
+		assert.count(r.sends.filter((x) => x.content?.text), 1, 'the text answer still went out');
+		assert.count(r.sends.filter((x) => x.content?.audio_url || x.content?.audio), 0, 'no voice message');
+		assert.ok(ran(r.execution, 'Save the contact'), 'the turn was still saved');
+		await configure({ voice_reply: 'off', elevenlabs_base_url: 'https://api.elevenlabs.io' });
+		await setEnabled(voiceNodes, false);
+	});
+
+	// ---------------------------------------------------------------- the daily report
+	await t.step('the daily report counts what happened in the last day and goes to the owner', async () => {
+		const mark = await t.mock.mark();
+		const execution = await t.run('Every morning');
+		assert.equal(execution.status, 'success', execution.describe());
+		const report = textsSentTo(await sendsSince(mark), OWNER);
+		assert.count(report, 1);
+		assert.match(report[0], /^Daily report \(last 24 hours\)/);
+		const count = (label) => Number(report[0].match(new RegExp(label + ': (\\d+)'))[1]);
+		assert.ok(count('Answered by the assistant') >= 3, 'answers were counted');
+		assert.ok(count('Handed to a person') >= 3, 'handovers were counted');
+		assert.ok(count('Blocked by the egress check') >= 2, 'blocked texts were counted');
+		assert.ok(count('Chats a person took over') >= 2, 'takeovers were counted');
+		assert.ok(count('Sends that failed') >= 1, 'the failed send was counted');
+	});
+	for (const server of servers) server.close();
 }
