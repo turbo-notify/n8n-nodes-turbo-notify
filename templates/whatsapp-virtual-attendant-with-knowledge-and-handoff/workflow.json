@@ -287,7 +287,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForAllItems",
-				"jsCode": "// Accounting is mandatory: an answer or an alert that did not reach its recipient fails the run, so the error workflow sees it.\nconst failed = $('Account for the event').all().map((item) => item.json.failed).filter(Boolean);\nif (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));\nreturn [{ json: { handled: $('Account for the event').all().length } }];\n"
+				"jsCode": "// Accounting is mandatory: an answer or an alert that did not reach its recipient fails the run, so the error workflow sees it.\nlet accounts = [];\ntry { accounts = $('Account for the event').all(); } catch (error) { /* every event of this run was a repeat or ignored: nothing was sent */ }\nconst failed = accounts.map((item) => item.json.failed).filter(Boolean);\nif (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));\nreturn [{ json: { handled: accounts.length } }];\n"
 			},
 			"id": "627ccba6-afcb-41f9-8bd2-fb6e1ec8b7e7",
 			"name": "Fail the run if a send failed",
@@ -1314,7 +1314,7 @@
 						},
 						{
 							"keyName": "text",
-							"condition": "eq",
+							"condition": "ilike",
 							"keyValue": "={{ $fromAI('keyword', 'One keyword from the question, for example hours, address, pay or cancel', 'string') }}"
 						}
 					]

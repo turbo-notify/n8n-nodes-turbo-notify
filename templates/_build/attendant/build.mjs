@@ -145,9 +145,11 @@ return $('Normalize the event').all();
 	wf.add('code', 'Fail the run if a send failed', {
 		mode: 'runOnceForAllItems',
 		jsCode: `// Accounting is mandatory: an answer or an alert that did not reach its recipient fails the run, so the error workflow sees it.
-const failed = $('Account for the event').all().map((item) => item.json.failed).filter(Boolean);
+let accounts = [];
+try { accounts = $('Account for the event').all(); } catch (error) { /* every event of this run was a repeat or ignored: nothing was sent */ }
+const failed = accounts.map((item) => item.json.failed).filter(Boolean);
 if (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));
-return [{ json: { handled: $('Account for the event').all().length } }];
+return [{ json: { handled: accounts.length } }];
 `,
 	}, [6.5, -1.2]);
 	wf.add('dataTable', 'Was this event handled before?', dtGet('seen_events', [['event_id', expr(`$('Loop over events').item.json.event_id`)]]), [7.8, 0.7], { alwaysOutputData: true });
@@ -227,7 +229,9 @@ return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn
 	wf.add('agentTool', 'Knowledge researcher', { name: 'knowledge_researcher', description: 'Looks up public facts about the business in the knowledge table. Give it the question to research. It answers only from public rows and says when it found nothing.', text: expr("$fromAI('question', 'The question to research in the business knowledge', 'string')"), hasOutputParser: false, options: { systemMessage: 'You search the business knowledge table with your tool and answer only from what it returns. If it returns nothing, say that nothing was found. Never add facts.', maxIterations: 4 } }, [26, 3.6]);
 	model('Researcher model', [26, 4.8]);
 	wf.add('dataTableTool', 'Search the knowledge', {
-		...dtGet('knowledge', [['public', 'true'], ['text', expr("$fromAI('keyword', 'One keyword from the question, for example hours, address, pay or cancel', 'string')")]], { limit: 5 }),
+		...dtGet('knowledge', [['public', 'true']], { limit: 5 }),
+		// Public rows only, whatever the model asks: the fixed condition is joined by AND to the keyword.
+		filters: { conditions: [{ keyName: 'public', condition: 'eq', keyValue: 'true' }, { keyName: 'text', condition: 'ilike', keyValue: expr("$fromAI('keyword', 'One keyword from the question, for example hours, address, pay or cancel', 'string')") }] },
 		descriptionType: 'manual',
 		toolDescription: 'Search the public business knowledge. Give one keyword. Returns matching rows with title and text. Returns nothing when there is no public answer.',
 	}, [27.3, 3.8]);
