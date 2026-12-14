@@ -362,6 +362,23 @@ export default async function scenario(t) {
 		assert.match(execution.error?.message ?? '', /had a send that failed/);
 	});
 
+	// ---------------------------------------------------------------- a contact with a long thread
+	await t.step('a contact with several earlier turns is still answered once, with one turn of model calls', async () => {
+		const phone = nextPhone();
+		const at = (hoursAgo) => new Date(Date.now() - hoursAgo * 3600_000).toISOString();
+		await t.tables.insert('contacts', [{ phone, name: 'Pia', status: 'active', paused: false, ai_answers: 3, ai_window_start: at(2), last_message_at: at(1), guidance: '' }]);
+		await t.tables.insert('thread', [1, 2, 3].map((n) => ({ phone, at: at(n + 1), customer: `Earlier question ${n}`, assistant: `Earlier answer ${n}` })));
+		t.llm.script([...answerTurn('Open Monday to Friday.', decision('reply', 'We open at 9am.')), { reply: 'unexpected' }]);
+		const before = llmCalls();
+		const mark = await t.mock.mark();
+		const execution = await runEvents(await message(phone, 'When do you open?', 'Pia'));
+		assert.equal(execution.status, 'success', execution.describe());
+		assert.equal(textsSentTo(await sendsSince(mark), phone), ['We open at 9am.'], 'one answer, not one per thread row');
+		assert.equal(t.llm.requests.slice(before).filter((r) => ORCHESTRATOR.test(r.ctx.system)).length, 1, 'one orchestrator call');
+		assert.equal(t.llm.requests.slice(before).filter((r) => WRITER.test(r.ctx.system)).length, 1, 'one writer call');
+		assert.equal((await t.tables.rows('thread', { where: { phone } })).length, 4, 'one new turn saved');
+	});
+
 	// ---------------------------------------------------------------- canvas
 	await t.step('canvas: notes never overlap or sit closer than 20 px, a red warning nests inside its section, and no node is half inside a note', async () => {
 		const isNote = (n) => n.type === 'n8n-nodes-base.stickyNote';

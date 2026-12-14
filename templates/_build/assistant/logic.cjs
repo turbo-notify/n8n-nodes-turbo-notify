@@ -279,9 +279,12 @@ function decide(input) {
 	const none = (why) => ({ action: 'none', why });
 	const owner = (text, extra) => ({ action: 'effect', owner_text: text, owner_key: 'owner-' + e.event_id, ...(extra || {}) });
 	const paused = state && state.paused === true;
+	// Only a text message has text of its own. A voice note is read through its transcript, and the caption of an image or a
+	// file is never read as words to act on.
+	const readable = String(e.content_type || 'text') === 'text' ? String(e.preview || '') : String(e.transcript || '');
 
 	if (role === 'console') {
-		const text = String(e.transcript || e.preview || '').trim();
+		const text = readable.trim();
 		if (!text) return none('an empty message in the own chat');
 		const cmd = parseOwner(text);
 		if (cmd.command === 'none') return paused ? owner('The assistant is paused. Send /continuar to start again.') : { action: 'owner_request', text };
@@ -345,7 +348,7 @@ function decide(input) {
 		const errand = rows.find((r) => digits(r.counterpart_phone) === phone && OPEN.includes(r.status) && r.status !== 'draft');
 		if (!errand) return none('a message from someone with no open errand');
 		assertStatus(errand.status);
-		const text = String(e.transcript || e.preview || '').trim();
+		const text = readable.trim();
 		const entry = { code: errand.code, who: 'counterpart', text: text.slice(0, 1500) };
 		const stamp = { last_activity_at: new Date(now).toISOString() };
 		if (['paused', 'needs_owner', 'approved'].includes(errand.status) || paused) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: errand.status === 'paused' ? '' : 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ': ' + text.slice(0, 300), owner_key: 'owner-' + e.event_id };

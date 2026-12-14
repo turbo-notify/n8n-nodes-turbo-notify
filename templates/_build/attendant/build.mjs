@@ -222,7 +222,7 @@ const lines = $('Read the recent thread').all().map((item) => item.json).filter(
   .map((row) => 'Contact: ' + row.customer + '\\nAssistant: ' + row.assistant).join('\\n');
 const hits = turn.action === 'ai' ? retrieve(text, knowledge, 3) : [];
 return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn.reason || '', text, first_contact: !contact.phone, contact_name: contact.name || e.from_name || '', guidance: contact.guidance || '', ai_answers: Number(contact.ai_answers || 0), ai_window_start: contact.ai_window_start || '', thread: lines, knowledge: hits, now: now.toISOString() } };`),
-	}, [20.8, 2.6]);
+	}, [20.8, 2.6], { executeOnce: true });
 	wf.add('switch', 'Route the turn', switchOnString('={{ $json.route }}', [['ai', 'Answer with the assistant'], ['fixed', 'Fixed reply'], ['handoff', 'Needs a person'], ['stop', 'Contact stops'], ['resume', 'Contact starts again']], { fallback: 'Stay silent' }), [22.1, 2.6]);
 
 	// fixed reply

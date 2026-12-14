@@ -162,7 +162,7 @@ return { json: { ...n, ...classify(n, ${cfg}) } };`),
 
 	/* ---------------------------------------------------------------- decide */
 	wf.add('dataTable', 'Read the errands', dtGet('errands', [], { limit: 0 }), [16.9, 1.4], { alwaysOutputData: true });
-	wf.add('dataTable', 'Read the owner state', dtGet('owner_state', [['key', 'main']]), [18.2, 1.4], { alwaysOutputData: true });
+	wf.add('dataTable', 'Read the owner state', dtGet('owner_state', [['key', 'main']]), [18.2, 1.4], { executeOnce: true, alwaysOutputData: true });
 	wf.add('code', 'Decide what to do', {
 		mode: 'runOnceForEachItem',
 		jsCode: code(['decide'], `// The brain of the hub. One event and the stored state give ONE action; the text of a counterpart is data only.
@@ -175,7 +175,7 @@ const now = new Date().toISOString();
 const out = decide({ e, role: e.role, errands, state, settings, now });
 const errand = out.code ? errands.find((r) => String(r.code).toUpperCase() === String(out.code).toUpperCase()) || null : null;
 return { json: { ...out, owner_key: out.owner_key || ('owner-' + e.event_id), event_id: e.event_id, number_id: e.number_id, errand, state, now, all_errands: errands } };`),
-	}, [19.5, 1.4]);
+	}, [19.5, 1.4], { executeOnce: true });
 	wf.add('switch', 'Route the action', switchOnString(expr('$json.action'), [['owner_request', 'A request from the owner'], ['write', 'A message to write'], ['effect', 'Already decided']], { fallback: 'Nothing to do' }), [20.8, 1.4]);
 
 	/* ---------------------------------------------------------------- propose an errand */
@@ -193,7 +193,7 @@ return { json: { ...out, owner_key: out.owner_key || ('owner-' + e.event_id), ev
 	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'all', options: {} }, [24.7, -0.8], { disabled: true });
 	// The model takes seconds: the limits are checked against the errands and the state read AFTER it answered.
 	wf.add('dataTable', 'Read the errands after the proposal', dtGet('errands', [], { limit: 0 }), [24.7, -2.2], { alwaysOutputData: true });
-	wf.add('dataTable', 'Read the owner state after the proposal', dtGet('owner_state', [['key', 'main']]), [26, -2.2], { alwaysOutputData: true });
+	wf.add('dataTable', 'Read the owner state after the proposal', dtGet('owner_state', [['key', 'main']]), [26, -2.2], { executeOnce: true, alwaysOutputData: true });
 	wf.add('code', 'Make the card', {
 		mode: 'runOnceForEachItem',
 		jsCode: code(['validateDraft', 'ownerCard'], `// Code, not the model, decides what becomes an errand. A card that fails the checks becomes a question to the owner.
@@ -225,7 +225,7 @@ return { json: { ...common, new_errand: checked.errand, owner_text: ownerCard(ch
 	wf.add('outputParserStructured', 'Message format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'wait', 'needs_owner', 'done'] }, text: { type: 'string' }, language: { type: 'string' }, reason: { type: 'string' }, result: { type: 'string' }, confidence: { type: 'number' } }, required: ['action'] }) }, [23.4, 4.8]);
 	// The model takes seconds: the errand and the state are read again AFTER it answered, and the message is only kept if they still allow it.
 	wf.add('dataTable', 'Read the errands after the draft', dtGet('errands', [], { limit: 0 }), [24.7, 3.4], { alwaysOutputData: true });
-	wf.add('dataTable', 'Read the owner state after the draft', dtGet('owner_state', [['key', 'main']]), [26, 3.4], { alwaysOutputData: true });
+	wf.add('dataTable', 'Read the owner state after the draft', dtGet('owner_state', [['key', 'main']]), [26, 3.4], { executeOnce: true, alwaysOutputData: true });
 	wf.add('code', 'Read the writer', {
 		mode: 'runOnceForEachItem',
 		jsCode: code(['readWriter'], `// The writer only proposes. The message goes through the egress check, the autonomy level, the first contact limit and the night window.
