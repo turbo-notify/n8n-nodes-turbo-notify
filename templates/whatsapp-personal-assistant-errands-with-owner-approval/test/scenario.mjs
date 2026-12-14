@@ -470,6 +470,48 @@ export default async function scenario(t) {
 		await turn(await ownerSays(`/cancelar ${c}`), { models: 0 });
 	});
 
+	// ---------------------------------------------------------------- review round 1
+	await t.step('a counterpart message that arrives while a draft waits is shown to the owner, not lost, and the old draft is not replaced', async () => {
+		const c = await newErrand({ counterpart_phone: '+5511977770090', counterpart_name: 'Cinema', goal: 'Ask about the Friday session' });
+		await approve(c, 'Is there a session on Friday?');
+		await sendIt(c);
+		t.llm.script(reply('Friday at 8pm is perfect.'));
+		await turn(await counterpartSays('+5511977770090', 'Friday 8pm is free', 'Cinema'), { models: 1 });
+		assert.equal((await errand(c)).pending_text, 'Friday at 8pm is perfect.');
+		const out = await turn(await counterpartSays('+5511977770090', 'Sorry, Friday is cancelled, Saturday instead?', 'Cinema'), { models: 0 });
+		assert.match(toOwner(out.sends)[0], /while a message waits: Sorry, Friday is cancelled/);
+		assert.equal((await errand(c)).pending_text, 'Friday at 8pm is perfect.', 'the waiting draft stays for the owner to decide');
+		assert.match((await errand(c)).thread, /Saturday instead/);
+		await turn(await ownerSays(`/cancelar ${c}`), { models: 0 });
+	});
+
+	await t.step('a first message that the writer answers with wait or done is refused and goes to the owner', async () => {
+		const c = await newErrand({ counterpart_phone: '+5511977770091', counterpart_name: 'Spa', goal: 'Ask about a massage slot' });
+		t.llm.script(draft({ action: 'wait' }));
+		const out = await turn(await ownerSays(`/ok ${c}`), { models: 1 });
+		assert.match(toOwner(out.sends)[0], /did not write the first message/);
+		assert.equal((await errand(c)).status, 'needs_owner');
+		await turn(await ownerSays(`/cancelar ${c}`), { models: 0 });
+	});
+
+	await t.step('a message in the own chat of a number that is not owner_phone is not a command', async () => {
+		const event = await ownerSays('Book me a table somewhere');
+		event.data.from = { ...event.data.from, number: '5511977770099' };
+		event.data.to = { ...event.data.to, number: '5511977770099' };
+		const out = await turn(event, { models: 0 });
+		assert.count(out.sends, 0);
+	});
+
+	await t.step('a clock item is dropped when the owner canceled the errand after the sweep read it', async () => {
+		const c = await newErrand({ counterpart_phone: '+5511977770092', counterpart_name: 'Bank', goal: 'Ask for opening hours' });
+		await t.tables.update('errands', { code: c }, { status: 'waiting', deadline_at: new Date(Date.now() - 3600_000).toISOString() });
+		// The sweep read the errand as expired; by the time the item is handled, the owner has closed it.
+		const run = t.run('Every 15 minutes');
+		await t.tables.update('errands', { code: c }, { status: 'canceled' });
+		await run;
+		assert.ok(['canceled', 'expired'].includes((await errand(c)).status), 'never reopened or sent');
+	});
+
 	// ---------------------------------------------------------------- canvas
 	await t.step('canvas: notes never overlap or sit closer than 20 px, a red warning nests inside its section, and no node is half inside a note', async () => {
 		const isNote = (n) => n.type === 'n8n-nodes-base.stickyNote';

@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const logic = createRequire(import.meta.url)('./logic.cjs');
-const { decide, readWriter, sweep, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
+const { decide, readWriter, sweep, confirmClock, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
 
-const settings = { owner_name: 'Ana', autonomy: 'L1', utc_offset_hours: 0, night_from: '22:00', night_until: '07:00', max_open_errands: 5, max_first_contacts_per_day: 5, deadline_days: 7, nudge_after_hours: 24, max_nudges: 2, never_share: 'cpf, password' };
+const settings = { owner_phone: '+5511977770000', owner_name: 'Ana', autonomy: 'L1', utc_offset_hours: 0, night_from: '22:00', night_until: '07:00', max_open_errands: 5, max_first_contacts_per_day: 5, deadline_days: 7, nudge_after_hours: 24, max_nudges: 2, never_share: 'cpf, password, rg' };
 const NOON = '2026-12-14T12:00:00Z';
 const NIGHT = '2026-12-14T23:30:00Z';
 const errand = (over = {}) => ({ code: 'K7M2', counterpart_phone: '+5511977770010', counterpart_name: 'Clinic', goal: 'Book a check up next week', may_share: '', language: 'en', status: 'contacting', prev_status: '', autonomy: 'L1', pending_text: '', pending_kind: '', held_night: false, intro_sent: false, nudges: 0, first_sent_at: '', last_activity_at: NOON, deadline_at: '2026-12-20T12:00:00Z', created_at: NOON, ...over });
@@ -162,7 +162,7 @@ test('an unknown status stops the run', () => {
 });
 
 const work = (over = {}) => ({ purpose: 'reply', code: 'K7M2', incoming: 'Tuesday 3pm?', errand_patch: { last_activity_at: NOON }, thread_entry: { code: 'K7M2', who: 'counterpart', text: 'Tuesday 3pm?' }, owner_key: 'owner-evt_1', ...over });
-const write = (out, over = {}, e = errand()) => readWriter({ out, work: work(over), errand: e, state: {}, settings, now: NOON, errands: [e] });
+const write = (out, over = {}, e = errand({ first_sent_at: '2026-12-14T09:00:00Z' })) => readWriter({ out, work: work(over), errand: e, state: {}, settings, now: NOON, errands: [e] });
 
 test('a reply at L1 waits for the owner, with the text on the card', () => {
 	const r = write({ action: 'reply', text: 'Tuesday at 3pm is fine.', confidence: 0.9 });
@@ -257,4 +257,56 @@ test('a writer answer is dropped when the errand moved on or the assistant was p
 	assert.match(readWriter({ out: { action: 'reply', text: 'ok', confidence: 0.9 }, work: work(), errand: null, state: {}, settings, now: NOON, errands: [] }).owner_text, /is gone/);
 	const first = readWriter({ out: { action: 'reply', text: 'Can I book?', confidence: 0.9 }, work: work({ purpose: 'first' }), errand: errand({ status: 'draft' }), state: {}, settings, now: NOON, errands: [] });
 	assert.match(first.errand_patch.pending_text, /Can I book/);
+});
+
+test('review round 1: a waiting draft is not lost when the counterpart writes, and a first message is never "wait" or "done"', () => {
+	const held = errand({ pending_text: 'Tuesday works', pending_kind: 'reply', first_sent_at: '2026-12-14T09:00:00Z' });
+	const r = run('contact', { from_number: '5511977770010', preview: 'Actually cancel, Tuesday no longer works' }, [held]);
+	assert.equal(r.action, 'effect');
+	assert.match(r.owner_text, /Actually cancel/);
+	assert.match(r.owner_text, /while a message waits/);
+	assert.equal(r.errand_patch.pending_text, undefined, 'the waiting draft is kept for the owner to decide');
+	const fresh = (out) => readWriter({ out, work: work({ purpose: 'first' }), errand: errand({ status: 'draft' }), state: {}, settings, now: NOON, errands: [] });
+	for (const out of [{ action: 'wait' }, { action: 'done', result: 'Booked' }]) {
+		const x = fresh(out);
+		assert.equal(x.errand_patch.status, 'needs_owner');
+		assert.match(x.owner_text, /did not write the first message/);
+	}
+	const nudgeFirst = readWriter({ out: { action: 'reply', text: 'Hello?', confidence: 0.9 }, work: work({ purpose: 'nudge' }), errand: errand({ first_sent_at: '', autonomy: 'L2' }), state: {}, settings, now: NOON, errands: Array.from({ length: 5 }, (_, i) => errand({ code: 'X' + i, first_sent_at: NOON })) });
+	assert.match(nudgeFirst.owner_text, /limit of first contacts/, 'a nudge that would be the first contact counts as one');
+});
+
+test('review round 1: never_share matches whole words, so ordinary words are not blocked', () => {
+	const check = (text) => egressPersonal({ text, errand: errand(), settings });
+	for (const word of ['This is urgent', 'Sergio will come', 'a large room', 'the charge is fine']) assert.equal(check(word).ok, true, word);
+	assert.equal(check('Send me your RG please').ok, false);
+	assert.equal(check('your password, please').ok, false);
+});
+
+test('review round 1: the own chat is the owner only on owner_phone', () => {
+	const other = run('console', { from_number: '5511977770099', to_number: '5511977770099', preview: 'Book me a table' }, []);
+	assert.equal(other.action, 'none');
+	assert.equal(run('console', { from_number: '5511977770000', to_number: '5511977770000', preview: 'Book me a table' }, []).action, 'owner_request');
+});
+
+test('review round 1: a clock item is dropped when the errand changed after the sweep read it', () => {
+	const held = errand({ held_night: true, pending_text: 'Hello there', pending_kind: 'first', status: 'approved', first_sent_at: '' });
+	const expired = errand({ deadline_at: '2026-12-01T00:00:00Z' });
+	const nudged = errand({ last_activity_at: '2026-12-01T00:00:00Z', first_sent_at: '2026-12-01T00:00:00Z' });
+	const items = sweep({ errands: [held, expired, nudged].map((e, i) => ({ ...e, code: 'AB' + i + '0' })), state: {}, settings, now: NOON });
+	const byKind = (f) => items.find(f);
+	const release = byKind((i) => i.send_text !== undefined);
+	const expire = byKind((i) => i.errand_patch && i.errand_patch.status === 'expired');
+	const nudge = byKind((i) => i.purpose === 'nudge');
+	assert.ok(release && expire && nudge, 'the sweep produced the three kinds');
+	const rows = { [release.code]: { ...held, code: release.code }, [expire.code]: { ...expired, code: expire.code }, [nudge.code]: { ...nudged, code: nudge.code } };
+
+	assert.ok(confirmClock({ ...release, now: NOON }, rows[release.code], {}), 'a held message still held goes out');
+	assert.equal(confirmClock({ ...release, now: NOON }, { ...rows[release.code], pending_text: 'replaced by the owner' }, {}), null);
+	assert.equal(confirmClock({ ...release, now: NOON }, { ...rows[release.code], status: 'canceled' }, {}), null);
+	assert.equal(confirmClock({ ...release, now: NOON }, rows[release.code], { paused: true }), null);
+	assert.equal(confirmClock({ ...release, now: NOON }, null, {}), null);
+	assert.equal(confirmClock({ ...nudge, now: NOON }, { ...rows[nudge.code], pending_text: 'a draft waits' }, {}), null);
+	assert.equal(confirmClock({ ...nudge, now: NOON }, { ...rows[nudge.code], status: 'paused' }, {}), null);
+	assert.equal(confirmClock({ ...expire, now: NOON }, { ...rows[expire.code], status: 'done' }, {}), null);
 });

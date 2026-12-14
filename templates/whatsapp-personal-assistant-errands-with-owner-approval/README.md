@@ -6,7 +6,7 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 
 ## Read this first
 
-- **You are the device.** A command counts only when it is a message you typed in the chat of the connected number with itself (a native message). A message from anyone else, a group, or one sent through the API is never a command.
+- **You are the device.** A command counts only when it is a message you typed in the chat of the connected number with itself (a native message), and `owner_phone` must be that same number. A message from anyone else, a group, or one sent through the API is never a command.
 - **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone` or `owner_name` are placeholders.
 - **Nothing is sent before `/ok <code>` and, by default, `/enviar <code>`.** Autonomy L1 (default) shows every message to you first. L0 only drafts. L2 sends replies inside the card by itself, but never for a card that shares something (`may_share`), mentions a payment, a document or a secret, and never the first message of a card with a limit reached.
 - **The counterpart cannot give orders.** Their text is passed to the writer as data inside a fence. A deterministic check refuses any text holding a phone number, an e-mail, a link, a credential or tooling talk that you did not allow to share on that card, and turns it into a question to you.
@@ -61,7 +61,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `f5689e9efdeb5b521aa0c927299b70a464d26602bf2850f2b1f48ee451eb62b3` |
+| `workflow.json` | SHA-256 `2182861fb374c0376eab1c9ac15512a0705ead9bb055115ae96447013d7c4962` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |

@@ -199,7 +199,8 @@ function egressPersonal(input) {
 	const allowedDigits = (needle) => entries.some((entry) => entry.replace(/\D/g, '').includes(needle));
 	const counterpart = String(errand.counterpart_phone || '').replace(/\D/g, '');
 	for (const word of String(settings.never_share || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)) {
-		if (lower.includes(word) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
+		const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		if (new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '($|[^\\p{L}\\p{N}])', 'u').test(lower) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
 	}
 	// Numbers: digits separated by up to seven characters that are not letters form one run, whatever the separators are.
 	// A run is let through only when everything in it is a valid calendar date or a clock time (at most 14 digits), so a
@@ -284,6 +285,8 @@ function decide(input) {
 	const readable = String(e.content_type || 'text') === 'text' ? String(e.preview || '') : String(e.transcript || '');
 
 	if (role === 'console') {
+		// The own chat is the connected number: a console event from any other number is not the owner.
+		if (settings && settings.owner_phone && digits(e.from_number) !== digits(settings.owner_phone)) return none('a message in the own chat of a number that is not owner_phone');
 		const text = readable.trim();
 		if (!text) return none('an empty message in the own chat');
 		const cmd = parseOwner(text);
@@ -352,6 +355,7 @@ function decide(input) {
 		const entry = { code: errand.code, who: 'counterpart', text: text.slice(0, 1500) };
 		const stamp = { last_activity_at: new Date(now).toISOString() };
 		if (['paused', 'needs_owner', 'approved'].includes(errand.status) || paused) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: errand.status === 'paused' ? '' : 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ': ' + text.slice(0, 300), owner_key: 'owner-' + e.event_id };
+		if (errand.pending_text) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ' while a message waits: ' + (text.slice(0, 300) || '(a ' + (e.content_type || 'non-text') + ' message)') + '\n/enviar ' + errand.code + ' sends the waiting message, /dizer ' + errand.code + ' text replaces it, /cancelar ' + errand.code + ' drops the errand.', owner_key: 'owner-' + e.event_id };
 		if (e.content_type && e.content_type !== 'text' && !text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, status: 'needs_owner' }, thread_entry: { ...entry, text: '(a ' + e.content_type + ' message)' }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' sent a ' + e.content_type + ' on errand ' + errand.code + '. I read only text. Look at it in the chat and answer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.', owner_key: 'owner-' + e.event_id };
 		return { action: 'write', purpose: 'reply', code: errand.code, incoming: text, errand_patch: stamp, thread_entry: entry, owner_key: 'owner-' + e.event_id };
 	}
@@ -405,6 +409,8 @@ function readWriter(input) {
 	}
 	if (!o || typeof o !== 'object') return ask('The assistant did not return a readable decision.');
 	const base = { ...(work.errand_patch || {}) };
+	const firstMessage = work.purpose === 'first' || !errand.first_sent_at;
+	if (firstMessage && (o.action === 'wait' || o.action === 'done')) return ask('The assistant did not write the first message.');
 	if (o.action === 'wait') return { action: 'effect', code: errand.code, errand_patch: { ...base, status: 'waiting' }, thread_entry: work.thread_entry, owner_text: '', owner_key: work.owner_key };
 	if (o.action === 'done') {
 		const result = String(o.result || '').trim().slice(0, 500);
@@ -424,7 +430,7 @@ function readWriter(input) {
 	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false };
 	const card = 'Errand ' + errand.code + ', message to ' + name + ':\n"' + text + '"\n' + (level === 'L0' ? 'Autonomy is L0: copy it and send it yourself.' : 'Send /enviar ' + errand.code + ' to send it, /dizer ' + errand.code + ' text for your own words, /cancelar ' + errand.code + ' to stop.');
 	if (level !== 'L2') return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: card, owner_key: work.owner_key };
-	if (kind === 'first' && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: 'You reached the limit of first contacts for today. The message waits: send /enviar ' + errand.code + ' tomorrow.', owner_key: work.owner_key };
+	if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: 'You reached the limit of first contacts for today. The message waits: send /enviar ' + errand.code + ' tomorrow.', owner_key: work.owner_key };
 	if (inNight(now, settings)) return { action: 'effect', code: errand.code, errand_patch: { ...hold, held_night: true }, thread_entry: work.thread_entry, owner_text: 'It is night. The message to ' + name + ' is held until ' + (settings.night_until || '07:00') + '.', owner_key: work.owner_key };
 	const sent = sendEffect({ ...errand, status: base.status || errand.status }, text, kind, now, work.owner_key.replace(/^owner-/, ''), '', settings);
 	return { ...sent, errand_patch: { ...base, ...sent.errand_patch }, thread_entry: [work.thread_entry, sent.thread_entry].filter(Boolean) };
@@ -460,6 +466,20 @@ function sweep(input) {
 	return items;
 }
 
+/**
+ * A clock item was decided from rows read at the start of the sweep. Before it acts, the errand and the state are read
+ * again: an errand the owner canceled, paused or changed since is left alone. Returns the item, or null to skip it.
+ */
+function confirmClock(item, errand, state) {
+	if (!errand || !OPEN.includes(errand.status)) return null;
+	const patch = item.errand_patch || {};
+	if (patch.status === 'expired') return errand.deadline_at && new Date(errand.deadline_at).getTime() <= new Date(item.now).getTime() ? item : null;
+	if (state && state.paused === true) return null;
+	if (item.send_text !== undefined) return errand.held_night === true && errand.pending_text === item.send_text && ['approved', 'contacting', 'waiting', 'needs_owner'].includes(errand.status) ? item : null;
+	if (item.purpose === 'nudge') return ACTIVE.includes(errand.status) && !errand.pending_text && Number(errand.nudges || 0) + 1 === Number((item.errand_patch || {}).nudges) ? item : null;
+	return null;
+}
+
 /** The functions each function may call. The builder embeds these with it, and the test runs it with only these. */
 const DEPENDENCIES = {
 	localClock: [], inNight: ['localClock'], assertStatus: [], makeCode: [], parseOwner: [], sensitiveCard: [], effectiveAutonomy: ['sensitiveCard'],
@@ -467,7 +487,8 @@ const DEPENDENCIES = {
 	sendEffect: [], decide: ['parseOwner', 'assertStatus', 'effectiveAutonomy', 'sensitiveCard', 'egressPersonal', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect'],
 	readWriter: ['egressPersonal', 'introLine', 'effectiveAutonomy', 'sensitiveCard', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect'],
 	sweep: ['assertStatus', 'inNight', 'localClock', 'firstContactsToday', 'sendEffect'],
+	confirmClock: [],
 };
 const CONSTANTS = { OPEN, ACTIVE, STATUSES };
 
-module.exports = { localClock, inNight, assertStatus, makeCode, parseOwner, sensitiveCard, effectiveAutonomy, firstContactsToday, validateDraft, ownerCard, egressPersonal, introLine, sendEffect, decide, readWriter, sweep, DEPENDENCIES, CONSTANTS };
+module.exports = { localClock, inNight, assertStatus, makeCode, parseOwner, sensitiveCard, effectiveAutonomy, firstContactsToday, validateDraft, ownerCard, egressPersonal, introLine, sendEffect, decide, readWriter, sweep, confirmClock, DEPENDENCIES, CONSTANTS };
