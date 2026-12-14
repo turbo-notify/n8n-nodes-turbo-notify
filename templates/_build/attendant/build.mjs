@@ -147,6 +147,10 @@ export function build() {
 const cfg = ${cfg};
 const problems = [];
 if (!/^\\+[1-9]\\d{7,14}$/.test(String(cfg.owner_phone || '').trim())) problems.push('owner_phone is not a real number yet (your own WhatsApp number, with + and the country code)');
+if (String(cfg.open_from || '').trim() || String(cfg.open_until || '').trim()) {
+  if (!/^([01]?\\d|2[0-3]):[0-5]\\d$/.test(String(cfg.open_from || '').trim()) || !/^([01]?\\d|2[0-3]):[0-5]\\d$/.test(String(cfg.open_until || '').trim())) problems.push('open_from and open_until must both be HH:MM, or both empty');
+  if (!/^[1-7](\\s*,\\s*[1-7])*$/.test(String(cfg.open_days || '').trim())) problems.push('open_days must be numbers from 1 to 7 separated by commas, for example 1,2,3,4,5');
+}
 if (!String(cfg.business_name || '').trim() || cfg.business_name === ${JSON.stringify(SAMPLE_BUSINESS)}) problems.push('business_name is still the sample');
 if (cfg.voice_reply !== 'off' && !['when_voice', 'always'].includes(cfg.voice_reply)) problems.push('voice_reply must be off, when_voice or always');
 if (['when_voice', 'always'].includes(cfg.voice_reply) && (!/^https?:\\/\\//.test(String(cfg.audio_put_base_url || '')) || !/^https:\\/\\//.test(String(cfg.audio_public_base_url || '')) || /REPLACE/.test(String(cfg.elevenlabs_voice_id || '')))) problems.push('voice_reply needs audio_put_base_url, audio_public_base_url (https, WhatsApp downloads from it) and a real elevenlabs_voice_id');
@@ -422,7 +426,7 @@ try {
     else if (turn.route === 'handoff') outcome = 'handed_off';
     else if (turn.route === 'ai') {
       const d = $('Read the decision').item.json;
-      outcome = d.decision === 'reply' ? 'answered' : (String(d.reason).startsWith('blocked') ? 'blocked' : 'handed_off');
+      outcome = d.decision === 'skip' ? 'silent' : d.decision === 'reply' ? 'answered' : (String(d.reason).startsWith('blocked') ? 'blocked' : 'handed_off');
     } else outcome = 'silent';
   }
 } catch (error) { /* a path with no such node: keep the default */ }

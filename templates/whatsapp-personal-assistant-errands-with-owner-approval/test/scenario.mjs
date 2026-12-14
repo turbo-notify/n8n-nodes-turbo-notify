@@ -512,6 +512,17 @@ export default async function scenario(t) {
 		assert.ok(['canceled', 'expired'].includes((await errand(c)).status), 'never reopened or sent');
 	});
 
+	await t.step('the failure list holds every event of the poll, not only the last one', async () => {
+		const first = await ownerSays('/ajuda');
+		const second = await ownerSays('/lista');
+		await t.mock.fault({ method: 'POST', path: '/messages$', status: 500, body: { error: 'internal_error', message: 'boom' }, times: 1 });
+		const mark = await t.mock.mark();
+		const execution = await runEvents(first, second);
+		assert.equal(execution.status, 'error');
+		assert.match(execution.error?.message ?? '', /1 event\(s\) had a send that failed/);
+		assert.ok(toOwner(await sendsSince(mark)).length >= 1, 'the second event was still handled');
+	});
+
 	// ---------------------------------------------------------------- canvas
 	await t.step('canvas: notes never overlap or sit closer than 20 px, a red warning nests inside its section, and no node is half inside a note', async () => {
 		const isNote = (n) => n.type === 'n8n-nodes-base.stickyNote';

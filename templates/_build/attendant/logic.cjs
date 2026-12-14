@@ -174,8 +174,11 @@ function gate(input) {
 		const weekday = local.getUTCDay() === 0 ? 7 : local.getUTCDay();
 		const from = toMinutes(open);
 		const until = toMinutes(close);
-		const inside = from < until ? minutes >= from && minutes < until : minutes >= from || minutes < until;
-		const within = days.includes(weekday) && inside;
+		// A shift that crosses midnight belongs to the day it started: after midnight the day before counts.
+		const crosses = from >= until;
+		const startDay = crosses && minutes < until ? (weekday === 1 ? 7 : weekday - 1) : weekday;
+		const inside = crosses ? minutes >= from || minutes < until : minutes >= from && minutes < until;
+		const within = days.includes(startDay) && inside;
 		if (!within && String(settings.after_hours_reply || '').trim()) {
 			return { action: 'fixed', reply: String(settings.after_hours_reply), reason: 'outside business hours' };
 		}

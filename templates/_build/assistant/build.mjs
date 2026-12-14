@@ -141,8 +141,11 @@ return sweep({ errands, state, settings, now }).map((item) => ({ json: { ...item
 	wf.add('code', 'Fail the run if a send failed', {
 		mode: 'runOnceForAllItems',
 		jsCode: `// Accounting is mandatory: a message that did not reach its recipient fails the run, so the error workflow sees it.
-let accounts = [];
-try { accounts = $('Account for the event').all(); } catch (error) { /* every item of this run was a repeat or ignored: nothing was sent */ }
+// One run of the account node per event: read every run, not only the last one.
+const accounts = [];
+for (let run = 0; run < 5000; run += 1) {
+  try { accounts.push(...$('Account for the event').all(0, run)); } catch (error) { break; }
+}
 const failed = accounts.map((item) => item.json.failed).filter(Boolean);
 if (failed.length > 0) throw new Error(failed.length + ' event(s) had a send that failed: ' + failed.join(' | '));
 return [{ json: { handled: accounts.length } }];
@@ -204,7 +207,7 @@ return { json: { ...out, owner_key: out.owner_key || ('owner-' + e.event_id), ev
 	}, [22.1, -2.2], { onError: 'continueRegularOutput' });
 	model('Proposal model', [22.1, -0.8]);
 	wf.add('outputParserStructured', 'Card format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { counterpart_phone: { type: 'string' }, counterpart_name: { type: 'string' }, goal: { type: 'string' }, may_share: { type: 'array', items: { type: 'string' } }, language: { type: 'string' }, deadline_days: { type: 'number' }, clarify: { type: 'string' } }, required: ['goal'] }) }, [23.4, -0.8]);
-	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'all', options: {} }, [24.7, -0.8], { disabled: true });
+	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: [], options: {} }, [24.7, -0.8], { disabled: true });
 	// The model takes seconds: the limits are checked against the errands and the state read AFTER it answered.
 	wf.add('dataTable', 'Read the errands after the proposal', dtGet('errands', [], { limit: 0 }), [24.7, -2.2], { alwaysOutputData: true });
 	wf.add('dataTable', 'Read the owner state after the proposal', dtGet('owner_state', [['key', 'main']]), [26, -2.2], { executeOnce: true, alwaysOutputData: true });

@@ -213,3 +213,12 @@ test('review round 1: opening hours that cross midnight, and the owner phone is 
 	assert.equal(classify(n, { ...SETTINGS, owner_phone: '+5511977770099' }).role, 'admin');
 	assert.equal(classify(n, { ...SETTINGS, owner_phone: '+5511977770088' }).role, 'contact');
 });
+
+test('review round 2: a shift that crosses midnight belongs to the day it started', () => {
+	const night = { ...SETTINGS, open_from: '18:00', open_until: '02:00', after_hours_reply: 'closed', open_days: '1,2,3,4,5', utc_offset_hours: 0 };
+	const at = (iso) => gate({ text: 'hi', contact: null, settings: night, now: new Date(iso) }).action;
+	assert.equal(at('2026-12-19T01:00:00Z'), 'ai', 'Saturday 01:00 is the tail of Friday');
+	assert.equal(at('2026-12-21T01:00:00Z'), 'fixed', 'Monday 01:00 is the tail of Sunday, which is closed');
+	assert.equal(at('2026-12-14T19:00:00Z'), 'ai', 'Monday 19:00');
+	assert.equal(at('2026-12-19T19:00:00Z'), 'fixed', 'Saturday 19:00 is closed');
+});

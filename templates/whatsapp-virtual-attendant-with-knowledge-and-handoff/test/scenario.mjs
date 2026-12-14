@@ -296,7 +296,7 @@ export default async function scenario(t) {
 		assert.equal(first.status, 'success', first.describe());
 		const second = await withoutModel(await message(phone, 'And cash?', 'Hana'));
 		assert.equal(textsSentTo(second.sends, phone), ['Thank you for your messages. A person will answer you here.']);
-		await configure({ max_ai_answers_per_day: 20, open_from: '09:00', open_until: '18:00', open_days: '9', after_hours_reply: 'We are closed now. We answer from 9am.' });
+		await configure({ max_ai_answers_per_day: 20, open_from: '09:00', open_until: '18:00', open_days: [1, 2, 3, 4, 5, 6, 7].filter((d) => d !== (new Date().getUTCDay() === 0 ? 7 : new Date().getUTCDay())).join(','), after_hours_reply: 'We are closed now. We answer from 9am.' });
 		const closed = await withoutModel(await message(nextPhone(), 'Hello?', 'Ivo'));
 		assert.equal(closed.sends.filter((x) => x.content?.text).map((x) => x.content.text), ['We are closed now. We answer from 9am.']);
 		await configure({ open_from: '', open_until: '', open_days: '1,2,3,4,5,6,7', after_hours_reply: '' });
@@ -432,6 +432,14 @@ export default async function scenario(t) {
 		const execution = await t.run('Every night');
 		assert.equal(execution.status, 'success', execution.describe());
 		assert.count(await t.tables.rows('thread', { where: { phone } }), 0, 'the old turn is gone');
+	});
+
+	await t.step('opening hours that are not HH:MM stop the run with a plain message instead of answering "closed" forever', async () => {
+		await configure({ open_from: '9am', open_until: '18:00' });
+		const execution = await runEvents(await message(nextPhone(), 'hello there', 'Zed'));
+		assert.equal(execution.status, 'error');
+		assert.match(execution.error?.message ?? '', /open_from and open_until must both be HH:MM/);
+		await configure({ open_from: '', open_until: '' });
 	});
 
 	// ---------------------------------------------------------------- canvas

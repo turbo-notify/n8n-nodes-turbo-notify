@@ -316,3 +316,12 @@ test('the own chat is never the owner when owner_phone is missing (fails closed)
 	assert.equal(decide({ e, role: 'console', errands: [], state: {}, settings: { ...settings, owner_phone: '' }, now: NOON }).action, 'none');
 	assert.equal(decide({ e, role: 'console', errands: [], state: {}, settings: {}, now: NOON }).action, 'none');
 });
+
+test('review round 2: never_share also catches plurals, and an unrelated allowed entry does not switch it off', () => {
+	const check = (text, may_share = '') => egressPersonal({ text, errand: errand({ may_share }), settings: { ...settings, never_share: 'senha, cpf, rg' } });
+	assert.equal(check('send me your senhas').ok, false);
+	assert.equal(check('your CPFs please').ok, false);
+	assert.equal(check('my rg is here', 'Rua Sergio 5').ok, false, 'rg inside Sergio is not an allowance');
+	assert.equal(check('my rg is here', 'my rg is public').ok, true, 'the card allowed it by whole word');
+	assert.equal(check('This is urgent, Sergio').ok, true);
+});

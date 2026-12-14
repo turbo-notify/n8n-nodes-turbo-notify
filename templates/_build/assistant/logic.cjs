@@ -195,12 +195,12 @@ function egressPersonal(input) {
 	if (/sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key|-----BEGIN [A-Z ]*KEY/i.test(flat)) return { ok: false, reason: 'the message looks like it carries a credential' };
 	if (/turbo notify|api key|n8n|\b(free|lone wolf|business) plan\b|\bquota\b|\bbot\b/i.test(flat)) return { ok: false, reason: 'the message talks about the tooling behind the assistant' };
 	const entries = String(errand.may_share || '').split('|').map((entry) => entry.trim().toLowerCase()).filter(Boolean);
-	const allowedText = (needle) => entries.some((entry) => entry.includes(needle));
+	const wordIn = (needle, text) => new RegExp('(^|[^\\p{L}\\p{N}])' + needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es)?($|[^\\p{L}\\p{N}])', 'u').test(text);
+	const allowedText = (needle) => entries.some((entry) => wordIn(needle, entry));
 	const allowedDigits = (needle) => entries.some((entry) => entry.replace(/\D/g, '').includes(needle));
 	const counterpart = String(errand.counterpart_phone || '').replace(/\D/g, '');
 	for (const word of String(settings.never_share || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)) {
-		const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-		if (new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '($|[^\\p{L}\\p{N}])', 'u').test(lower) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
+		if (wordIn(word, lower) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
 	}
 	// Numbers: digits separated by up to seven characters that are not letters form one run, whatever the separators are.
 	// A run is let through only when everything in it is a valid calendar date or a clock time (at most 14 digits), so a
