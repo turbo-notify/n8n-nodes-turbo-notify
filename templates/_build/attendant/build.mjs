@@ -10,7 +10,7 @@ const logic = createRequire(import.meta.url)('./logic.cjs');
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, '..', '..', 'whatsapp-virtual-attendant-with-knowledge-and-handoff');
 
-export const NAME = 'WhatsApp virtual attendant with knowledge and human handoff';
+export const NAME = 'WhatsApp virtual attendant with knowledge and human handoff, by Turbo Notify';
 
 const SAMPLE_BUSINESS = 'Your Business Name';
 const SAMPLE_FACTS = 'Replace this with what the assistant may say about your business: hours, address, services, payment, deadlines.';
@@ -70,7 +70,7 @@ const SETTING_NOTES = {
 
 const COLUMNS = {
 	seen_events: [['event_id', 'string'], ['seen_at', 'date']],
-	contacts: [['phone', 'string'], ['name', 'string'], ['status', 'string'], ['human_until', 'date'], ['last_message_at', 'date'], ['ai_answers', 'number'], ['ai_window_start', 'date'], ['guidance', 'string']],
+	contacts: [['phone', 'string'], ['name', 'string'], ['status', 'string'], ['paused', 'boolean'], ['human_until', 'date'], ['last_message_at', 'date'], ['ai_answers', 'number'], ['ai_window_start', 'date'], ['guidance', 'string']],
 	knowledge: [['title', 'string'], ['text', 'string'], ['public', 'boolean'], ['sample', 'boolean']],
 	thread: [['phone', 'string'], ['at', 'date'], ['customer', 'string'], ['assistant', 'string']],
 };
@@ -88,6 +88,27 @@ const decide = "$('Decide the turn').item.json";
 const decision = "$('Read the decision').item.json";
 const handover = "$('Handover starts here').item.json";
 const NUMBER = `${event}.number_id`;
+
+
+const OVERVIEW = `# WhatsApp virtual attendant with knowledge and human handoff
+
+Answer your customers on WhatsApp from your own number with an AI assistant that knows your business, hands over to a person when it should, and never makes things up. Built on the nodes of @turbo-notify/n8n-nodes-turbo-notify (tested with 1.5.17).
+
+### How it works
+1. A message arrives (polling every minute, or the instant trigger).
+2. Code classifies it from structured fields: a contact, you, or a person who took over.
+3. A gate decides before any model: stop words, pauses, opening hours, a daily limit.
+4. An orchestrator agent asks two read only specialists, then a writer with no tools makes one decision.
+5. An egress check approves the text, or the chat is handed to you with a contact card.
+
+### Setup
+1. Add the credential: your Turbo Notify API key.
+2. Add an OpenAI credential, or swap the four model nodes for any chat model.
+3. Run the setup branch once, then edit Your settings and the knowledge table.
+4. Publish. The run refuses to answer until the samples are replaced.
+
+### Customization
+Change the model per role, add rows to the knowledge table, or connect an MCP server to the researcher. Plans: the Polling Trigger works on every plan; the instant trigger needs Lone Wolf.`;
 
 const asColumns = (list) => list.map(([name, type, value]) => [name, type, value]);
 
@@ -142,10 +163,10 @@ return { json: { ...n, ...result } };`),
 	wf.add('switch', 'Route by role', switchOnString(expr('({ contact: "message", console: "message", admin: "message", takeover: "takeover" })[$json.role] || "ignore"'), [['message', 'Message'], ['takeover', 'A person wrote']], { fallback: 'Ignore' }), [13, 1.4]);
 
 	wf.add('dataTable', 'Pause while a person writes', dtUpsert('contacts', 'phone', expr(`${event}.phone`), [
-		['phone', 'string', expr(`${event}.phone`)], ['status', 'string', 'human'],
+		['phone', 'string', expr(`${event}.phone`)],
 		['human_until', 'date', expr(`new Date(Date.now() + Number(${cfg}.human_hold_hours) * 3600 * 1000).toISOString()`)],
 		['last_message_at', 'date', expr('new Date().toISOString()')],
-	]), [14.3, 3]);
+	]), [14.3, 3.4]);
 
 	/* ---------------------------------------------------------------- read the message */
 	wf.add('turboNotify', 'Read the whole message', { resource: 'message', operation: 'get', number: numberRef(expr(NUMBER)), messageId: expr(`${event}.message_id`), simplify: true }, [14.3, 1.4], { onError: 'continueRegularOutput' });
@@ -169,7 +190,7 @@ const now = new Date();
 const readFailed = !!message.error && !e.preview && !e.transcript;
 const text = String((message.error ? '' : message.text) || e.transcript || e.preview || '').trim();
 let turn;
-if (paused.status === 'paused') turn = { action: 'silent', reason: 'the assistant is paused for everyone' };
+if (paused.paused === true) turn = { action: 'silent', reason: 'the assistant is paused for everyone' };
 else if (readFailed) turn = { action: 'handoff', reason: 'the message could not be read' };
 else if (!text) turn = { action: 'fixed', reply: settings.unsupported_reply, reason: 'a message with no readable text' };
 else turn = gate({ text, contact: contact.phone ? contact : null, settings, now });
@@ -182,12 +203,12 @@ return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn
 	wf.add('switch', 'Route the turn', switchOnString('={{ $json.route }}', [['ai', 'Answer with the assistant'], ['fixed', 'Fixed reply'], ['handoff', 'Needs a person'], ['stop', 'Contact stops'], ['resume', 'Contact starts again']], { fallback: 'Stay silent' }), [22.1, 2.6]);
 
 	// fixed reply
-	wf.add('turboNotify', 'Send the fixed reply', sendText({ number: expr(NUMBER), phone: expr(`${decide}.phone`), text: expr(`${decide}.reply`), key: expr(`'fixed-' + ${decide}.event_id`) }), [23.4, 4.4], { onError: 'continueRegularOutput' });
+	wf.add('turboNotify', 'Send the fixed reply', sendText({ number: expr(NUMBER), phone: expr(`${decide}.phone`), text: expr(`${decide}.reply`), key: expr(`'fixed-' + ${decide}.event_id`) }), [23.4, 7], { onError: 'continueRegularOutput' });
 	// stop and resume
-	wf.add('dataTable', 'Save: contact stopped', dtUpsert('contacts', 'phone', expr(`${decide}.phone`), [['phone', 'string', expr(`${decide}.phone`)], ['name', 'string', expr(`${decide}.contact_name`)], ['status', 'string', 'stopped'], ['last_message_at', 'date', expr(`${decide}.now`)]]), [23.4, 6]);
-	wf.add('turboNotify', 'Send the stop confirmation', sendText({ number: expr(NUMBER), phone: expr(`${decide}.phone`), text: expr(`${cfg}.optout_reply`), key: expr(`'stop-' + ${decide}.event_id`) }), [24.7, 6], { onError: 'continueRegularOutput' });
-	wf.add('dataTable', 'Save: contact started again', dtUpsert('contacts', 'phone', expr(`${decide}.phone`), [['phone', 'string', expr(`${decide}.phone`)], ['name', 'string', expr(`${decide}.contact_name`)], ['status', 'string', 'active'], ['last_message_at', 'date', expr(`${decide}.now`)]]), [23.4, 7.6]);
-	wf.add('turboNotify', 'Send the welcome back', sendText({ number: expr(NUMBER), phone: expr(`${decide}.phone`), text: expr(`${cfg}.optin_reply`), key: expr(`'start-' + ${decide}.event_id`) }), [24.7, 7.6], { onError: 'continueRegularOutput' });
+	wf.add('dataTable', 'Save: contact stopped', dtUpsert('contacts', 'phone', expr(`${decide}.phone`), [['phone', 'string', expr(`${decide}.phone`)], ['name', 'string', expr(`${decide}.contact_name`)], ['status', 'string', 'stopped'], ['last_message_at', 'date', expr(`${decide}.now`)]]), [23.4, 8]);
+	wf.add('turboNotify', 'Send the stop confirmation', sendText({ number: expr(NUMBER), phone: expr(`${decide}.phone`), text: expr(`${cfg}.optout_reply`), key: expr(`'stop-' + ${decide}.event_id`) }), [24.7, 8], { onError: 'continueRegularOutput' });
+	wf.add('dataTable', 'Save: contact started again', dtUpsert('contacts', 'phone', expr(`${decide}.phone`), [['phone', 'string', expr(`${decide}.phone`)], ['name', 'string', expr(`${decide}.contact_name`)], ['status', 'string', 'active'], ['last_message_at', 'date', expr(`${decide}.now`)]]), [23.4, 9]);
+	wf.add('turboNotify', 'Send the welcome back', sendText({ number: expr(NUMBER), phone: expr(`${decide}.phone`), text: expr(`${cfg}.optin_reply`), key: expr(`'start-' + ${decide}.event_id`) }), [24.7, 9], { onError: 'continueRegularOutput' });
 
 	// the assistant
 	wf.add('turboNotify', 'Show typing', { resource: 'message', operation: 'sendTypingIndicator', number: numberRef(expr(NUMBER)), recipientType: 'phone', phoneNumber: expr(`${decide}.phone`), isTyping: true }, [23.4, 2.6], { onError: 'continueRegularOutput' });
@@ -251,7 +272,7 @@ return { json: { ...d, decision: action, answer: text, reason: reason || d.reaso
 	wf.add('switch', 'What did the assistant decide?', switchOnString('={{ $json.decision }}', [['reply', 'Reply']], { fallback: 'Needs a person' }), [32.5, 2.6]);
 	wf.add('turboNotify', 'Send the answer', sendText({ number: expr(NUMBER), phone: expr(`${decision}.phone`), text: expr(`${decision}.answer`), key: expr(`'answer-' + ${decision}.event_id`) }), [33.8, 1.4], { onError: 'continueRegularOutput' });
 	wf.add('dataTable', 'Save the contact', dtUpsert('contacts', 'phone', expr(`${decision}.phone`), [
-		['phone', 'string', expr(`${decision}.phone`)], ['name', 'string', expr(`${decision}.contact_name`)], ['status', 'string', 'active'],
+		['phone', 'string', expr(`${decision}.phone`)], ['name', 'string', expr(`${decision}.contact_name`)],
 		['last_message_at', 'date', expr(`${decision}.now`)], ['ai_answers', 'number', expr(`${decision}.ai_answers_next`)], ['ai_window_start', 'date', expr(`${decision}.ai_window_next`)], ['guidance', 'string', ''],
 	]), [35.1, 1.4]);
 	wf.add('dataTable', 'Save the thread', dtInsert('thread', [['phone', 'string', expr(`${decision}.phone`)], ['at', 'date', expr(`${decision}.now`)], ['customer', 'string', expr(`String(${decision}.text).slice(0, 600)`)], ['assistant', 'string', expr(`String(${decision}.answer).slice(0, 600)`)]]), [36.4, 1.4]);
@@ -259,7 +280,7 @@ return { json: { ...d, decision: action, answer: text, reason: reason || d.reaso
 	/* ---------------------------------------------------------------- handover */
 	wf.add('noOp', 'Handover starts here', {}, [33.8, 4.4]);
 	wf.add('dataTable', 'Hold the chat for a person', dtUpsert('contacts', 'phone', expr(`${handover}.phone`), [
-		['phone', 'string', expr(`${handover}.phone`)], ['name', 'string', expr(`${handover}.contact_name`)], ['status', 'string', 'human'],
+		['phone', 'string', expr(`${handover}.phone`)], ['name', 'string', expr(`${handover}.contact_name`)],
 		['human_until', 'date', expr(`new Date(Date.now() + Number(${cfg}.human_hold_hours) * 3600 * 1000).toISOString()`)], ['last_message_at', 'date', expr(`${handover}.now`)],
 	]), [35.1, 4.4]);
 	wf.add('turboNotify', 'Tell the contact a person will answer', sendText({ number: expr(NUMBER), phone: expr(`${handover}.phone`), text: expr(`${cfg}.handoff_reply`), key: expr(`'handoff-' + ${handover}.event_id`) }), [36.4, 4.4], { onError: 'continueRegularOutput' });
@@ -274,14 +295,14 @@ const e = ${event};
 const message = $('Read the whole message').item.json;
 const text = String((message.error ? '' : message.text) || e.preview || '');
 const c = parseCommand(text);
-const out = { ...e, command: c.command, target: c.target || '', rest: c.rest || '', control: false, reply: '', row_phone: '', row_status: '', row_guidance: '' };
+const out = { ...e, command: c.command, target: c.target || '', rest: c.rest || '', control: false, reply: '', row_phone: '', row_paused: false, row_hold_until: new Date(0).toISOString(), row_guidance: '' };
 if (c.command === 'none') return { json: out };
 const here = e.phone;
-if (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_status = 'paused'; out.reply = c.target ? 'Paused for ' + c.target + '. Send /ativar ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /ativar to start again.'; }
-else if (c.command === 'resume') { out.control = true; out.row_phone = c.target || '*'; out.row_status = 'active'; out.reply = c.target ? 'Active again for ' + c.target + '.' : 'The assistant answers again.'; }
+if (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = true; out.row_hold_until = new Date(0).toISOString(); out.reply = c.target ? 'Paused for ' + c.target + '. Send /ativar ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /ativar to start again.'; }
+else if (c.command === 'resume') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = false; out.reply = c.target ? 'Active again for ' + c.target + '.' : 'The assistant answers again.'; }
 else if (c.command === 'handback') {
   if (!c.target) out.reply = 'Send /devolver followed by the contact number, then optional guidance for that conversation.';
-  else { out.control = true; out.row_phone = c.target; out.row_status = 'active'; out.row_guidance = c.rest.slice(0, 500); out.reply = 'Chat with ' + c.target + ' handed back to the assistant.' + (c.rest ? ' It will keep your guidance in mind once.' : ''); }
+  else { out.control = true; out.row_phone = c.target; out.row_paused = false; out.row_hold_until = new Date(0).toISOString(); out.row_guidance = c.rest.slice(0, 500); out.reply = 'Chat with ' + c.target + ' handed back to the assistant.' + (c.rest ? ' It will keep your guidance in mind once.' : ''); }
 }
 else if (c.command === 'teach') out.reply = 'Send /ensinar followed by a title, a colon and the text. It stays private until you send /publico.';
 else if (c.command === 'public') out.reply = 'Making knowledge public is not available in this version of the workflow.';
@@ -290,7 +311,7 @@ else out.reply = 'I do not know that command. Send /ajuda.';
 return { json: out };`),
 	}, [16.9, 0]);
 	wf.add('switch', 'What did the command do?', switchOnString(expr('$json.control ? "control" : ($json.reply ? "reply" : "nothing")'), [['control', 'Changes a chat'], ['reply', 'Only a reply']], { fallback: 'Not a command' }), [18.2, 0]);
-	wf.add('dataTable', 'Save the control change', dtUpsert('contacts', 'phone', expr("$('Run the command').item.json.row_phone"), [['phone', 'string', expr("$('Run the command').item.json.row_phone")], ['status', 'string', expr("$('Run the command').item.json.row_status")], ['guidance', 'string', expr("$('Run the command').item.json.row_guidance")]]), [19.5, -0.8]);
+	wf.add('dataTable', 'Save the control change', dtUpsert('contacts', 'phone', expr("$('Run the command').item.json.row_phone"), [['phone', 'string', expr("$('Run the command').item.json.row_phone")], ['paused', 'boolean', expr("$('Run the command').item.json.row_paused")], ['human_until', 'date', expr("$('Run the command').item.json.row_hold_until")], ['guidance', 'string', expr("$('Run the command').item.json.row_guidance")]]), [19.5, -0.8]);
 	wf.add('turboNotify', 'Reply to the console', sendText({ number: expr(NUMBER), phone: expr("$('Run the command').item.json.phone"), text: expr("$('Run the command').item.json.reply"), key: expr("'console-' + $('Run the command').item.json.event_id") }), [20.8, 0], { onError: 'continueRegularOutput' });
 
 	/* ---------------------------------------------------------------- accounting */
@@ -371,6 +392,23 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.connect('What did the command do?', 'Event done', { output: 2 });
 	wf.chain('Save the control change', 'Reply to the console', 'Event done');
 	wf.chain('Event done', 'Account for the event', 'Loop over events');
+
+	/* ---------------------------------------------------------------- notes on the canvas */
+	wf.section('1. Intake and readiness', ['Two triggers feed one normalizer. The run stops, naming each setting, while the sample settings or rows remain.'], ['WhatsApp message (instant)', 'Poll new WhatsApp messages', 'Normalize the event', 'Your settings', 'Read the knowledge rows', 'Check the settings'], { titleSpace: 300 });
+	wf.section('2. Each event once', ['One event at a time. A repeated id is dropped, then the event is classified by code from structured fields, never from the text.'], ['Fail the run if a send failed', 'Loop over events', 'Was this event handled before?', 'Is it a repeat?', 'Remember the event', 'Classify the event', 'Route by role']);
+	wf.section('3. Read the message', ['The preview is short, so the whole message is read. A native message to a contact means a person took over.'], ['Read the whole message', 'Contact or staff']);
+	wf.section('A person wrote', ['The assistant steps back from that chat for the hours you set.'], ['Pause while a person writes']);
+	wf.section('4. The gate', ['Code decides before any model: stopped, paused, a person, listed words, daily limit, opening hours.'], ['Read the contact', 'Read the global pause', 'Read the recent thread', 'Decide the turn', 'Route the turn']);
+	wf.section('5. Think', ['An orchestrator asks two read only specialists. A writer with no tools turns the notes into one decision.'], ['Show typing', 'Research the question', 'Orchestrator model', 'Knowledge researcher', 'Researcher model', 'Search the knowledge', 'Intent and language', 'Intent model', 'Write the answer', 'Writer model', 'Decision format']);
+	wf.section('6. Check and send', ['The egress check runs on the text. Anything refused or unsure becomes a handover. The send has an idempotency key.'], ['Read the decision', 'What did the assistant decide?', 'Send the answer', 'Save the contact', 'Save the thread']);
+	wf.section('7. Handover', ['The chat is held for a person, the contact is told, and you get an alert with a contact card.'], ['Handover starts here', 'Hold the chat for a person', 'Tell the contact a person will answer', 'Alert the owner', 'Send the contact card to the owner']);
+	wf.section('Quick replies', ['Fixed texts, no model: outside hours, daily limit, stop and start again.'], ['Send the fixed reply', 'Save: contact stopped', 'Send the stop confirmation', 'Save: contact started again', 'Send the welcome back']);
+	wf.section('8. Commands', ['Typed in your own chat or by an administrator. Pause, resume or hand back a chat.'], ['Run the command', 'What did the command do?', 'Save the control change', 'Reply to the console']);
+	wf.section('9. Accounting', ['Every send is checked. A failed send fails the run so your error workflow sees it.'], ['Event done', 'Account for the event']);
+	wf.section('Setup, run once', ['Creates the tables and four sample knowledge rows. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the contacts table', 'Create the knowledge table', 'Create the thread table', 'Sample knowledge rows', 'Add the sample knowledge rows']);
+	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and conversation turns after 7 days.'], ['Every night', 'Forget old event ids', 'Forget old conversation turns']);
+	wf.warning('WhatsApp message (instant)', '## Instant trigger\n\nOff by default. It takes the one webhook address of your organization and needs Lone Wolf or higher. The polling trigger works on every plan.', { dx: 0 });
+	wf.overview(OVERVIEW);
 	return wf;
 }
 

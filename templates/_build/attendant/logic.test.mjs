@@ -77,9 +77,11 @@ test('the gate: stop, resume, silence, handoff words', () => {
 	assert.equal(gateOf('parar').action, 'stop');
 	assert.equal(gateOf('hello', { status: 'stopped' }).action, 'silent');
 	assert.equal(gateOf('start', { status: 'stopped' }).action, 'resume');
-	assert.equal(gateOf('hello', { status: 'paused' }).action, 'silent');
-	assert.equal(gateOf('hello', { status: 'human', human_until: '2026-12-14T20:00:00Z' }).action, 'silent');
-	assert.equal(gateOf('hello', { status: 'human', human_until: '2026-12-14T10:00:00Z' }).action, 'ai', 'a person who left long ago no longer holds the chat');
+	assert.equal(gateOf('hello', { status: 'active', paused: true }).action, 'silent');
+	assert.equal(gateOf('hello', { status: 'active', human_until: '2026-12-14T20:00:00Z' }).action, 'silent');
+	assert.equal(gateOf('hello', { status: 'stopped', paused: false, human_until: '2026-12-14T20:00:00Z' }).action, 'silent', 'a person writing never reopens a contact who stopped');
+	assert.equal(gateOf('start', { status: 'stopped', paused: true }).action, 'resume', 'only the contact lifts an opt out, a pause is a separate column');
+	assert.equal(gateOf('hello', { status: 'active', human_until: '2026-12-14T10:00:00Z' }).action, 'ai', 'a person who left long ago no longer holds the chat');
 	assert.equal(gateOf('I want a refund please').action, 'handoff');
 	assert.equal(gateOf('Quero REEMBOLSO').action, 'handoff', 'accents and case do not matter');
 	assert.equal(gateOf('I will not stop by the shop').action, 'ai', 'a stop word inside a sentence is not an opt out');

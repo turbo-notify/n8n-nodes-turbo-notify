@@ -111,7 +111,7 @@ function retrieve(question, rows, limit) {
 
 /**
  * The gate of one contact turn. Decides what the workflow does BEFORE any model is called:
- *   silent    nobody is answered: opted out, a person is handling the chat, the contact is paused
+ *   silent    nobody is answered: opted out, a person is handling the chat, the contact is paused by the business
  *   stop      the contact asked to stop: record it and confirm once
  *   resume    the contact asked to start again after stopping
  *   handoff   a word that always needs a person (complaint, refund, ...): no model decides this
@@ -125,6 +125,8 @@ function gate(input) {
 	const norm = (value) => String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 	const words = (value) => String(value || '').split(',').map(norm).filter(Boolean);
 	const said = norm(text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+	// `status` is the contact's own consent (active or stopped) and only the contact changes it. A pause by the
+	// business and the hold while a person writes are separate columns, so no command or takeover can undo an opt out.
 	const state = contact && contact.status ? String(contact.status) : 'active';
 	const humanUntil = contact && contact.human_until ? new Date(contact.human_until) : null;
 
@@ -133,8 +135,8 @@ function gate(input) {
 		return { action: 'silent', reason: 'the contact asked to stop' };
 	}
 	if (words(settings.optout_words).includes(said)) return { action: 'stop', reason: 'the contact asked to stop' };
-	if (state === 'paused') return { action: 'silent', reason: 'the contact is paused by the business' };
-	if (state === 'human' && humanUntil && humanUntil.getTime() > now.getTime()) {
+	if (contact && contact.paused === true) return { action: 'silent', reason: 'the contact is paused by the business' };
+	if (humanUntil && humanUntil.getTime() > now.getTime()) {
 		return { action: 'silent', reason: 'a person is handling this chat until ' + humanUntil.toISOString() };
 	}
 	if (words(settings.handoff_words).some((word) => word && said.includes(word))) {

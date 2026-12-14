@@ -59,7 +59,12 @@ const NODE_BOX = { width: 100, height: 100 };
 export const STICKY = { yellow: 1, red: 3, white: 7 };
 
 export function uuidFor(seed) {
-	const hex = createHash('sha1').update(String(seed)).digest('hex');
+	// No run of more than three digits: a long digit run in a template looks like a phone number to a reviewer and to the
+	// phone check of the template tests. A digit that would extend a run of three becomes a hex letter.
+	const hex = createHash('sha1')
+		.update(String(seed))
+		.digest('hex')
+		.replace(/\d/g, (digit, at, whole) => (/^\d{3}$/.test(whole.slice(Math.max(0, at - 3), at)) ? 'abcdef'[Number(digit) % 6] : digit));
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -158,10 +163,10 @@ export class Workflow {
 	}
 
 	/** A red warning drawn over ONE node. */
-	warning(name, markdown, { width = 260, height = 200 } = {}) {
+	warning(name, markdown, { width = 260, height = 200, dx = -80 } = {}) {
 		const node = this.nodes.get(name);
 		if (!node) throw new Error(`warning: no node named "${name}"`);
-		return this.addSticky(`Warning: ${name}`, markdown, { x: node.position[0] - 80, y: node.position[1] - height - 20, width, height, color: STICKY.red });
+		return this.addSticky(`Warning: ${name}`, markdown, { x: node.position[0] + dx, y: node.position[1] - height - 20, width, height, color: STICKY.red });
 	}
 
 	addSticky(name, content, { x, y, width, height, color }) {
