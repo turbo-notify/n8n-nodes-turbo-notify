@@ -379,7 +379,8 @@ function decide(input) {
 		if (cut) return { action: 'effect', code: errand.code, errand_patch: { last_activity_at: new Date(now).toISOString(), ...(errand.held_night === true && errand.held_approved !== true ? { held_night: false } : {}) }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' wrote a message on errand ' + errand.code + ' that I could not read in full. Look at it in the chat.', owner_key: 'owner-' + e.event_id };
 		const text = readable.trim();
 		const entry = { code: errand.code, who: 'counterpart', text: text.slice(0, 1500) };
-		const stamp = { last_activity_at: new Date(now).toISOString() };
+		// The thread keeps only its last 3000 characters, so a sensitive message is remembered on the errand itself: from now on it is at most L1.
+		const stamp = { last_activity_at: new Date(now).toISOString(), ...(errand.autonomy === 'L2' && sensitiveText(text) ? { autonomy: 'L1' } : {}) };
 		if (['paused', 'needs_owner', 'approved'].includes(errand.status) || paused) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: errand.status === 'paused' ? '' : 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ': ' + text.slice(0, 300), owner_key: 'owner-' + e.event_id };
 		if (errand.pending_text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, ...(errand.held_night === true && errand.held_approved !== true ? { held_night: false } : {}) }, thread_entry: entry, owner_text: 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ' while a message waits: ' + (text.slice(0, 300) || '(a ' + (e.content_type || 'non-text') + ' message)') + (errand.held_night === true && errand.held_approved !== true ? '\nThe waiting message was written before this one, so it no longer goes out on its own.' : '') + '\n/enviar ' + errand.code + ' sends the waiting message, /dizer ' + errand.code + ' text replaces it, /cancelar ' + errand.code + ' drops the errand.', owner_key: 'owner-' + e.event_id };
 		if (e.content_type && e.content_type !== 'text' && !text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, status: 'needs_owner' }, thread_entry: { ...entry, text: '(a ' + e.content_type + ' message)' }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' sent a ' + e.content_type + ' on errand ' + errand.code + '. I read only text. Look at it in the chat and answer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.', owner_key: 'owner-' + e.event_id };
@@ -454,8 +455,10 @@ function readWriter(input) {
 	if (kind === 'first' && introOn) text = introLine(errand.language || o.language, settings.owner_name) + '\n\n' + text;
 	let level = effectiveAutonomy(errand, settings);
 	// A card with a harmless goal can still end up asking for money or a document: what is written and what came in count too.
-	if (level === 'L2' && (sensitiveText(text) || sensitiveText(work.incoming))) level = 'L1';
-	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false, held_approved: false };
+	const downgraded = level === 'L2' && (sensitiveText(text) || sensitiveText(work.incoming));
+	if (downgraded) level = 'L1';
+	// Written on the errand, not worked out again from a thread that is cut: it stays at L1 for good.
+	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false, held_approved: false, ...(downgraded && errand.autonomy === 'L2' ? { autonomy: 'L1' } : {}) };
 	const card = 'Errand ' + errand.code + ', message to ' + name + ':\n"' + text + '"\n' + (level === 'L0' ? 'Autonomy is L0: copy it and send it yourself.' : 'Send /enviar ' + errand.code + ' to send it, /dizer ' + errand.code + ' text for your own words, /cancelar ' + errand.code + ' to stop.');
 	// Nothing leaves on its own unless the model said how sure it was: a missing or null confidence waits for /enviar like L1.
 	const sure = typeof o.confidence === 'number' && o.confidence >= 0.6;

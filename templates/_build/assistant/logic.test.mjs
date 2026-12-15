@@ -450,3 +450,21 @@ test('security review round 3: hidden characters, the whole conversation and a n
 	const keep = decide({ e: ev({ preview: 'Thanks', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [approved], state: {}, settings: settingsL2, now: NOON });
 	assert.equal(keep.errand_patch.held_night, undefined, 'a text you approved stays held');
 });
+
+test('security review round 4: a sensitive message is remembered on the errand, not in a thread that is cut', () => {
+	const l2 = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON });
+	const inbound = decide({ e: ev({ preview: 'We need a deposit first', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [l2], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(inbound.errand_patch.autonomy, 'L1', 'the incoming message lowers the errand for good');
+	const harmless = decide({ e: ev({ preview: 'See you Tuesday', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [l2], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(harmless.errand_patch.autonomy, undefined, 'a harmless message changes nothing');
+	// padding pushes the sensitive words out of the 3000 characters the thread keeps: the lowered level still holds
+	const padded = { ...l2, autonomy: 'L1', thread: 'x '.repeat(2000) };
+	assert.equal(effectiveAutonomy(padded, settingsL2), 'L1');
+	const work = { purpose: 'reply', incoming: 'Is Tuesday fine?', errand_patch: {}, owner_key: 'owner-x', thread_entry: 'in' };
+	const out = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work, errand: padded, state: {}, settings: settingsL2, now: '2026-12-15T12:00:00Z', errands: [padded] });
+	assert.equal(out.send_text, undefined);
+	// what the writer drafts also lowers the errand on the row
+	const drafted = readWriter({ out: { action: 'reply', text: 'I will pay the deposit today.', confidence: 0.9 }, work, errand: l2, state: {}, settings: settingsL2, now: '2026-12-15T12:00:00Z', errands: [l2] });
+	assert.equal(drafted.send_text, undefined);
+	assert.equal(drafted.errand_patch.autonomy, 'L1');
+});
