@@ -52,7 +52,7 @@ const SETTING_NOTES = {
 
 const COLUMNS = {
 	seen_events: [['event_id', 'string'], ['seen_at', 'date']],
-	errands: [['code', 'string'], ['counterpart_phone', 'string'], ['counterpart_name', 'string'], ['goal', 'string'], ['may_share', 'string'], ['language', 'string'], ['status', 'string'], ['prev_status', 'string'], ['autonomy', 'string'], ['pending_text', 'string'], ['pending_kind', 'string'], ['held_night', 'boolean'], ['intro_sent', 'boolean'], ['nudges', 'number'], ['first_sent_at', 'date'], ['last_activity_at', 'date'], ['deadline_at', 'date'], ['result', 'string'], ['created_at', 'date'], ['thread', 'string']],
+	errands: [['code', 'string'], ['counterpart_phone', 'string'], ['counterpart_name', 'string'], ['goal', 'string'], ['may_share', 'string'], ['language', 'string'], ['status', 'string'], ['prev_status', 'string'], ['autonomy', 'string'], ['pending_text', 'string'], ['pending_kind', 'string'], ['held_night', 'boolean'], ['held_approved', 'boolean'], ['intro_sent', 'boolean'], ['nudges', 'number'], ['first_sent_at', 'date'], ['last_activity_at', 'date'], ['deadline_at', 'date'], ['result', 'string'], ['created_at', 'date'], ['thread', 'string']],
 	owner_state: [['key', 'string'], ['paused', 'boolean'], ['intro', 'boolean']],
 };
 
@@ -217,7 +217,7 @@ return { json: { ...out, owner_key: out.owner_key || ('owner-' + e.event_id), ev
 	}, [22.1, -2.2], { onError: 'continueRegularOutput' });
 	model('Proposal model', [22.1, -0.8]);
 	wf.add('outputParserStructured', 'Card format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { counterpart_phone: OPTIONAL_STRING, counterpart_name: OPTIONAL_STRING, goal: { type: 'string' }, may_share: { type: ['array', 'null'], items: { type: 'string' } }, language: OPTIONAL_STRING, deadline_days: { type: ['number', 'null'] }, clarify: OPTIONAL_STRING }, required: ['goal'] }) }, [23.4, -0.8]);
-	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: [], options: {} }, [24.7, -0.8], { disabled: true });
+	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: ['REPLACE_WITH_A_READ_ONLY_TOOL'], options: {} }, [24.7, -0.8], { disabled: true });
 	// The model takes seconds: the limits are checked against the errands and the state read AFTER it answered.
 	wf.add('dataTable', 'Read the errands after the proposal', dtGet('errands', [], { limit: 0 }), [24.7, -2.2], { alwaysOutputData: true });
 	wf.add('dataTable', 'Read the owner state after the proposal', dtGet('owner_state', [['key', 'main']]), [26, -2.2], { executeOnce: true, alwaysOutputData: true });
@@ -299,7 +299,7 @@ if (x.send_text) {
 let row = x.row;
 let owner_text = x.owner_text;
 if (failed && x.before) {
-  row = { ...x.before, pending_text: x.send_text, pending_kind: (x.row && x.row.pending_kind) || x.before.pending_kind || 'reply', held_night: false };
+  row = { ...x.before, pending_text: x.send_text, pending_kind: (x.row && x.row.pending_kind) || x.before.pending_kind || 'reply', held_night: false, held_approved: false };
   owner_text = 'The message to ' + (x.before.counterpart_name || x.before.counterpart_phone) + ' could not be sent (' + failed.slice(0, 160) + '). It is still waiting: send /enviar ' + x.before.code + ' again.';
 }
 return { json: { row, state_row: x.state_row, owner_text, owner_key: x.owner_key, number_id: x.number_id, failed } };`,
@@ -310,7 +310,7 @@ return { json: { row, state_row: x.state_row, owner_text, owner_key: x.owner_key
 	wf.add('dataTable', 'Save the errand', dtUpsert('errands', 'code', r('code'), [
 		['code', 'string', r('code')], ['counterpart_phone', 'string', r('counterpart_phone')], ['counterpart_name', 'string', expr(`${st}.row.counterpart_name || ''`)], ['goal', 'string', r('goal')], ['may_share', 'string', expr(`${st}.row.may_share || ''`)], ['language', 'string', expr(`${st}.row.language || ''`)],
 		['status', 'string', r('status')], ['prev_status', 'string', expr(`${st}.row.prev_status || ''`)], ['autonomy', 'string', expr(`${st}.row.autonomy || 'L1'`)], ['pending_text', 'string', expr(`${st}.row.pending_text || ''`)], ['pending_kind', 'string', expr(`${st}.row.pending_kind || ''`)],
-		['held_night', 'boolean', expr(`${st}.row.held_night === true`)], ['intro_sent', 'boolean', expr(`${st}.row.intro_sent === true`)], ['nudges', 'number', expr(`Number(${st}.row.nudges || 0)`)],
+		['held_night', 'boolean', expr(`${st}.row.held_night === true`)], ['held_approved', 'boolean', expr(`${st}.row.held_approved === true`)], ['intro_sent', 'boolean', expr(`${st}.row.intro_sent === true`)], ['nudges', 'number', expr(`Number(${st}.row.nudges || 0)`)],
 		['first_sent_at', 'date', rd('first_sent_at')], ['last_activity_at', 'date', rd('last_activity_at')], ['deadline_at', 'date', rd('deadline_at')], ['result', 'string', expr(`${st}.row.result || ''`)], ['created_at', 'date', rd('created_at')], ['thread', 'string', expr(`${st}.row.thread || ''`)],
 	]), [35.1, 0.2]);
 	wf.add('if', 'State to save?', ifTrue(expr(`!!${st}.state_row`)), [36.4, 1.4]);

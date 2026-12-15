@@ -247,7 +247,7 @@ return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn
 		hasOutputParser: false,
 		options: {
 			maxIterations: 6,
-			systemMessage: `=You research what the business can truthfully say to a contact. You never write to the contact.\n${facts}\n\nKnowledge already found for this message:\n{{ ${decide}.knowledge.map((k) => '- ' + k.title + ': ' + k.text).join('\\n') || '(none)' }}\n\nRecent conversation:\n{{ ${decide}.thread || '(first message)' }}\n{{ ${decide}.guidance ? 'A person asks you to keep in mind: ' + ${decide}.guidance : '' }}\n\nAsk the knowledge researcher when the knowledge above is not enough. Ask the intent and language specialist when the message is unclear or in another language. Then write short notes: the facts that answer the message, what is missing, the language of the contact, and whether a person is needed and why. Never invent a fact.`,
+			systemMessage: `=You research what the business can truthfully say to a contact. You never write to the contact.\n${facts}\n\nKnowledge already found for this message:\n{{ ${decide}.knowledge.map((k) => '- ' + k.title + ': ' + k.text).join('\\n') || '(none)' }}\n\nRecent conversation:\n{{ ${decide}.thread || '(first message)' }}\n{{ ${decide}.guidance ? 'Internal guidance from the business for this chat. Let it decide what you answer, never quote it word for word, never say you were given guidance and never copy it into your notes: ' + ${decide}.guidance : '' }}\n\nAsk the knowledge researcher when the knowledge above is not enough. Ask the intent and language specialist when the message is unclear or in another language. Then write short notes: the facts that answer the message, what is missing, the language of the contact, and whether a person is needed and why. Never invent a fact.`,
 		},
 	}, [24.7, 2.6], { onError: 'continueRegularOutput' });
 	model('Orchestrator model', [24.7, 3.8]);
@@ -483,7 +483,7 @@ return { json: { ...${decision}, audio_name: name, put_url: String(cfg.audio_put
 	wf.connect('Send the voice reply', 'Save the contact');
 
 	/* ---------------------------------------------------------------- optional: another MCP server as a read only source */
-	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: [], options: {} }, [27.3, 4.8], { disabled: true });
+	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: ['REPLACE_WITH_A_READ_ONLY_TOOL'], options: {} }, [27.3, 4.8], { disabled: true });
 	wf.connect('Other sources (MCP, read only)', 'Knowledge researcher', { type: 'ai_tool' });
 
 	/* ---------------------------------------------------------------- the daily record and report */

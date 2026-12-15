@@ -63,7 +63,7 @@ Run Docling Serve, set `docling_url` and send a document in your own chat. It be
 
 ### Optional: another MCP source
 
-Enable `Other sources (MCP, read only)`, set its address and credential, and list in `Tools to include` only the read tools you choose. The node ships with an empty list, so it offers nothing until you fill it. A contact's text reaches the researcher, so never allow a tool that can change anything or read other people's chats (for example the message and contact reads of the Turbo Notify MCP server). The privacy of what a source returns is not enforced by this workflow: you decide what it may see.
+Enable `Other sources (MCP, read only)`, set its address and credential, and list in `Tools to include` only the read tools you choose. The node ships with the placeholder `REPLACE_WITH_A_READ_ONLY_TOOL`, which matches no tool, so it offers nothing until you replace it. Never leave the list empty: in n8n an empty list offers every tool of the server. A contact's text reaches the researcher, so never allow a tool that can change anything or read other people's chats (for example the message and contact reads of the Turbo Notify MCP server). The privacy of what a source returns is not enforced by this workflow: you decide what it may see.
 
 ## Data Tables
 
@@ -76,7 +76,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `858d8aeff4018efa93f849625ae8bf3bc78ef2d14b59141ae090f941cfa17a29` |
+| `workflow.json` | SHA-256 `bc87263c72964643ad28aae2f03bcde189b61917b942643e1dec43838670b3a5` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |

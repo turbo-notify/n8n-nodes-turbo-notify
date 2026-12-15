@@ -4,13 +4,13 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const logic = createRequire(import.meta.url)('./logic.cjs');
-const { decide, readWriter, sweep, confirmClock, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
+const { decide, readWriter, sweep, confirmClock, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, sensitiveCard, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
 
 const settings = { owner_phone: '+5511977770000', owner_name: 'Ana', autonomy: 'L1', utc_offset_hours: 0, night_from: '22:00', night_until: '07:00', max_open_errands: 5, max_first_contacts_per_day: 5, deadline_days: 7, nudge_after_hours: 24, max_nudges: 2, never_share: 'cpf, password, rg' };
 const settingsL2 = { ...settings, autonomy: 'L2' };
 const NOON = '2026-12-14T12:00:00Z';
 const NIGHT = '2026-12-14T23:30:00Z';
-const errand = (over = {}) => ({ code: 'K7M2', counterpart_phone: '+5511977770010', counterpart_name: 'Clinic', goal: 'Book a check up next week', may_share: '', language: 'en', status: 'contacting', prev_status: '', autonomy: 'L1', pending_text: '', pending_kind: '', held_night: false, intro_sent: false, nudges: 0, first_sent_at: '', last_activity_at: NOON, deadline_at: '2026-12-20T12:00:00Z', created_at: NOON, ...over });
+const errand = (over = {}) => ({ code: 'K7M2', counterpart_phone: '+5511977770010', counterpart_name: 'Clinic', goal: 'Book a check up next week', may_share: '', language: 'en', status: 'contacting', prev_status: '', autonomy: 'L1', pending_text: '', pending_kind: '', held_night: false, held_approved: false, intro_sent: false, nudges: 0, first_sent_at: '', last_activity_at: NOON, deadline_at: '2026-12-20T12:00:00Z', created_at: NOON, ...over });
 const ev = (over = {}) => ({ event_id: 'evt_1', preview: '', transcript: '', content_type: 'text', from_number: '5511977770000', to_number: '5511977770000', ...over });
 const run = (role, e, errands, extra = {}) => decide({ e: ev(e), role, errands, state: {}, settings, now: NOON, ...extra });
 
@@ -216,7 +216,7 @@ test('the clock expires, nudges at most twice, and releases held messages after 
 	assert.equal(nudge[0].errand_patch.nudges, 1);
 	assert.equal(sweep({ errands: [errand({ nudges: 2 })], state: {}, settings, now: '2026-12-19T13:00:00Z' }).length, 0, 'at most two nudges');
 	assert.equal(sweep({ errands: [errand({ pending_text: 'waiting for the owner' })], state: {}, settings, now: later }).length, 0, 'no nudge while a message waits');
-	const held = errand({ held_night: true, pending_text: 'Good morning, can I book Tuesday?', pending_kind: 'first' });
+	const held = errand({ held_night: true, held_approved: true, pending_text: 'Good morning, can I book Tuesday?', pending_kind: 'first' });
 	assert.equal(sweep({ errands: [held], state: {}, settings, now: NIGHT }).length, 0, 'still night');
 	const release = sweep({ errands: [held], state: {}, settings, now: '2026-12-15T07:05:00Z' });
 	assert.equal(release[0].send_text, 'Good morning, can I book Tuesday?');
@@ -291,7 +291,7 @@ test('review round 1: the own chat is the owner only on owner_phone', () => {
 });
 
 test('review round 1: a clock item is dropped when the errand changed after the sweep read it', () => {
-	const held = errand({ held_night: true, pending_text: 'Hello there', pending_kind: 'first', status: 'approved', first_sent_at: '' });
+	const held = errand({ held_night: true, held_approved: true, pending_text: 'Hello there', pending_kind: 'first', status: 'approved', first_sent_at: '' });
 	const expired = errand({ deadline_at: '2026-12-01T00:00:00Z' });
 	const nudged = errand({ last_activity_at: '2026-12-01T00:00:00Z', first_sent_at: '2026-12-01T00:00:00Z' });
 	const items = sweep({ errands: [held, expired, nudged].map((e, i) => ({ ...e, code: 'AB' + i + '0' })), state: {}, settings, now: NOON });
@@ -341,7 +341,7 @@ test('review round 3: a cropped message is never acted on, /dizer carries the in
 	assert.equal(noIntro.send_text, 'Hello there');
 	assert.equal(inNight(NOON, { ...settings, night_from: '22h', night_until: '07:00' }), true);
 	assert.equal(inNight(NOON, { ...settings, night_from: '22:00', night_until: '22:00' }), false, 'from == until means no night window');
-	const held = (i) => errand({ code: 'H' + i + 'XX', held_night: true, pending_text: 'Hello ' + i, pending_kind: 'first', status: 'approved', first_sent_at: '' });
+	const held = (i) => errand({ code: 'H' + i + 'XX', held_night: true, held_approved: true, pending_text: 'Hello ' + i, pending_kind: 'first', status: 'approved', first_sent_at: '' });
 	const limited = { ...settings, max_first_contacts_per_day: 1 };
 	const fresh = [held(1), held(2)];
 	const item = sweep({ errands: fresh, state: {}, settings: limited, now: NOON }).find((i) => i.code === 'H2XX');
@@ -352,7 +352,7 @@ test('review round 3: a cropped message is never acted on, /dizer carries the in
 });
 
 test('review round 4: held messages released together have distinct keys, and a stray space in the night hours does not close the night', () => {
-	const held = (code) => errand({ code, held_night: true, pending_text: 'Hello ' + code, pending_kind: 'reply', status: 'contacting', first_sent_at: NOON, counterpart_phone: '+55119777700' + (code === 'AAAA' ? '11' : '12') });
+	const held = (code) => errand({ code, held_night: true, held_approved: true, pending_text: 'Hello ' + code, pending_kind: 'reply', status: 'contacting', first_sent_at: NOON, counterpart_phone: '+55119777700' + (code === 'AAAA' ? '11' : '12') });
 	const items = sweep({ errands: [held('AAAA'), held('BBBB')], state: {}, settings, now: NOON });
 	const keys = items.filter((i) => i.send_text !== undefined).map((i) => i.owner_key);
 	assert.equal(keys.length, 2);
@@ -377,4 +377,51 @@ test('security review: at L2 a missing or null confidence never sends on its own
 	}
 	const sure = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NOON, errands: [l2] });
 	assert.equal(sure.send_text, 'Tuesday works.');
+});
+
+test('security review: a held message is checked again before the clock releases it', () => {
+	const approved = errand({ held_night: true, held_approved: true, pending_text: 'Good morning, can I book Tuesday?', pending_kind: 'first', status: 'approved' });
+	const automatic = { ...approved, held_approved: false, autonomy: 'L2' };
+	const morning = '2026-12-15T07:05:00Z';
+	const l2 = { ...settings, autonomy: 'L2' };
+	assert.equal(sweep({ errands: [automatic], state: {}, settings: l2, now: morning })[0].send_text, 'Good morning, can I book Tuesday?', 'an automatic hold goes out while the level is still L2');
+	const lowered = sweep({ errands: [automatic], state: {}, settings: { ...settings, autonomy: 'L1' }, now: morning })[0];
+	assert.equal(lowered.send_text, undefined, 'lowered to L1 after the hold: not sent');
+	assert.equal(lowered.release_hold, true);
+	assert.deepEqual(lowered.errand_patch, { held_night: false, held_approved: false });
+	assert.match(lowered.owner_text, /\/enviar K7M2/);
+	const l0 = sweep({ errands: [approved], state: {}, settings: { ...settings, autonomy: 'L0' }, now: morning })[0];
+	assert.equal(l0.send_text, undefined, 'never at L0, even after an approval');
+	assert.match(l0.owner_text, /Copy it/);
+	assert.equal(sweep({ errands: [approved], state: {}, settings, now: morning })[0].send_text, 'Good morning, can I book Tuesday?', 'what you approved goes out at L1');
+	const badWords = sweep({ errands: [approved], state: {}, settings: { ...settings, never_share: 'tuesday' }, now: morning })[0];
+	assert.equal(badWords.send_text, undefined, 'a word added to the never share list since the hold');
+	assert.match(badWords.owner_text, /no longer passes the checks/);
+	// the second look right before the send reads the settings at that moment too
+	const item = sweep({ errands: [approved], state: {}, settings, now: morning })[0];
+	assert.ok(confirmClock({ ...item, now: morning }, approved, {}, { errands: [approved], settings }));
+	assert.equal(confirmClock({ ...item, now: morning }, approved, {}, { errands: [approved], settings: { ...settings, autonomy: 'L0' } }), null);
+	assert.ok(confirmClock({ ...lowered, now: morning }, automatic, {}, { errands: [automatic], settings }), 'the notice is confirmed while the hold is still there');
+	assert.equal(confirmClock({ ...lowered, now: morning }, { ...automatic, held_night: false }, {}, { errands: [], settings }), null, 'a hold the owner already dealt with is left alone');
+	// the owner's own approval at night is recorded
+	assert.equal(run('console', { preview: '/enviar K7M2' }, [errand({ status: 'approved', pending_text: 'Hello', pending_kind: 'first' })], { now: NIGHT }).errand_patch.held_approved, true);
+});
+
+test('security review: a never share word is found even with digits stuck to it, and money asks end autonomy', () => {
+	const e = errand();
+	const strict = { ...settings, never_share: 'senha,rg' };
+	const check = (text) => egressPersonal({ text, errand: e, settings: strict }).ok;
+	assert.equal(check('A senha1234 e a nova'), false);
+	assert.equal(check('Meu rg12345 segue'), false);
+	assert.equal(check('It is urgent, Sergio said so'), true, 'letters around a listed word do not match');
+	assert.equal(sensitiveCard({ goal: 'tell them senha1234' }), true);
+	assert.equal(sensitiveCard({ goal: 'Ask about a deposito' }), true);
+	assert.equal(sensitiveCard({ goal: 'Book a check up next week' }), false);
+	const l2 = errand({ autonomy: 'L2', status: 'contacting', first_sent_at: NOON });
+	const work = { purpose: 'reply', incoming: 'To confirm we need a deposit of 200', errand_patch: {}, owner_key: 'owner-x', thread_entry: 'in' };
+	const out = readWriter({ out: { action: 'reply', text: 'Thanks, when can I pay?', confidence: 0.9 }, work, errand: l2, state: {}, settings: { ...settings, autonomy: 'L2' }, now: '2026-12-15T12:00:00Z', errands: [l2] });
+	assert.equal(out.send_text, undefined, 'a deposit request on a harmless card waits for /enviar');
+	assert.match(out.owner_text, /\/enviar K7M2/);
+	const harmless = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: { ...work, incoming: 'Is Tuesday fine?' }, errand: l2, state: {}, settings: { ...settings, autonomy: 'L2' }, now: '2026-12-15T12:00:00Z', errands: [l2] });
+	assert.equal(harmless.send_text, 'Tuesday works.');
 });

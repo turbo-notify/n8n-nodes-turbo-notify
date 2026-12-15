@@ -24,9 +24,9 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 - **The errand is a state machine** (draft, approved, contacting, waiting, needs_owner, paused, done, canceled, expired, failed). An unknown status stops the run instead of passing unnoticed.
 - **Commands (pt and en):** `/ok CODE`, `/enviar CODE`, `/dizer CODE text` (your own words, still checked), `/cancelar CODE`, `/pausar`, `/continuar [CODE]`, `/intro on|off`, `/lista`, `/ajuda`.
 - **Two agents.** A proposer turns your request into one card (phone, goal, what may be shared) that code validates. A writer with no tool drafts one message and answers with a decision: reply, wait, done with a result, or needs you.
-- **A clock every 15 minutes** expires an errand at its deadline (default 7 days) and tells only you, drafts at most two nudges after a silence (at L0 and L1 they also wait for your `/enviar`), and releases a message held for the night.
+- **A clock every 15 minutes** expires an errand at its deadline (default 7 days) and tells only you, drafts at most two nudges after a silence (at L0 and L1 they also wait for your `/enviar`), and releases a message held for the night. Before it releases one it checks again: never at L0, a message held on its own only while the level is still L2, one you approved with `/enviar` or `/dizer` at any level above L0, and the never share words are applied again. Otherwise it tells you and keeps the text for your `/enviar`. Money, a document or a secret in the message or in what the other person wrote also keeps L2 from sending on its own.
 - **A result note** arrives in your own chat when an errand is done.
-- **Optional (grey, off by default):** an MCP source for the proposer, read only (your calendar, your contacts, or the Turbo Notify MCP read tools).
+- **Optional (grey, off by default):** an MCP source for the proposer, read only (your calendar, your contacts, or the Turbo Notify MCP read tools). Replace the placeholder `REPLACE_WITH_A_READ_ONLY_TOOL` in `Tools to include` with the read tools you choose, and never leave that list empty: in n8n an empty list offers every tool of the server.
 
 ### Webhook with a safe fallback
 
@@ -53,7 +53,7 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 
 ## Data Tables
 
-`seen_events` (event ids), `errands` (code, counterpart, goal, may_share, status, pending message, thread, deadline, result), `owner_state` (paused, intro). A nightly branch forgets event ids after 72 hours and errands 30 days after their deadline.
+`seen_events` (event ids), `errands` (code, counterpart, goal, may_share, status, pending message, held for the night and whether you approved it, thread, deadline, result), `owner_state` (paused, intro). A nightly branch forgets event ids after 72 hours and errands 30 days after their deadline.
 
 ## Test record
 
@@ -62,7 +62,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `59bcae1c5a3cdf83ac3333e11b010bdec5d09960285968bc29ff962314d80429` |
+| `workflow.json` | SHA-256 `65b4ee68870bc2830210802d965f8fddf112b0b95bfbf3dff17f5da37cd4c54f` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |

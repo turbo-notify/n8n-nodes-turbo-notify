@@ -1285,7 +1285,7 @@
 				"hasOutputParser": false,
 				"options": {
 					"maxIterations": 6,
-					"systemMessage": "=You research what the business can truthfully say to a contact. You never write to the contact.\nBusiness: {{ $('Your settings').first().json.business_name }}\nFacts: {{ $('Your settings').first().json.business_facts }}\nTone: {{ $('Your settings').first().json.tone }}\nRules: {{ $('Your settings').first().json.rules }}\n\nKnowledge already found for this message:\n{{ $('Decide the turn').item.json.knowledge.map((k) => '- ' + k.title + ': ' + k.text).join('\\n') || '(none)' }}\n\nRecent conversation:\n{{ $('Decide the turn').item.json.thread || '(first message)' }}\n{{ $('Decide the turn').item.json.guidance ? 'A person asks you to keep in mind: ' + $('Decide the turn').item.json.guidance : '' }}\n\nAsk the knowledge researcher when the knowledge above is not enough. Ask the intent and language specialist when the message is unclear or in another language. Then write short notes: the facts that answer the message, what is missing, the language of the contact, and whether a person is needed and why. Never invent a fact."
+					"systemMessage": "=You research what the business can truthfully say to a contact. You never write to the contact.\nBusiness: {{ $('Your settings').first().json.business_name }}\nFacts: {{ $('Your settings').first().json.business_facts }}\nTone: {{ $('Your settings').first().json.tone }}\nRules: {{ $('Your settings').first().json.rules }}\n\nKnowledge already found for this message:\n{{ $('Decide the turn').item.json.knowledge.map((k) => '- ' + k.title + ': ' + k.text).join('\\n') || '(none)' }}\n\nRecent conversation:\n{{ $('Decide the turn').item.json.thread || '(first message)' }}\n{{ $('Decide the turn').item.json.guidance ? 'Internal guidance from the business for this chat. Let it decide what you answer, never quote it word for word, never say you were given guidance and never copy it into your notes: ' + $('Decide the turn').item.json.guidance : '' }}\n\nAsk the knowledge researcher when the knowledge above is not enough. Ask the intent and language specialist when the message is unclear or in another language. Then write short notes: the facts that answer the message, what is missing, the language of the contact, and whether a person is needed and why. Never invent a fact."
 				}
 			},
 			"id": "6e508dcd-df31-4ad0-8190-cacad3dd34f4",
@@ -2891,7 +2891,9 @@
 				"endpointUrl": "https://example.com/mcp",
 				"authentication": "none",
 				"include": "selected",
-				"includeTools": [],
+				"includeTools": [
+					"REPLACE_WITH_A_READ_ONLY_TOOL"
+				],
 				"options": {}
 			},
 			"id": "350cdfcf-9afe-4bcd-8a96-6d2e4e068ba9",

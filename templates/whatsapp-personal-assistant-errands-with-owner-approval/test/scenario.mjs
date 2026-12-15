@@ -366,6 +366,27 @@ export default async function scenario(t) {
 		await configure({ night_from: '22:00', night_until: '22:00' });
 	});
 
+	await t.step('security review: a message held at night is not released when the autonomy was lowered to L0 meanwhile', async () => {
+		await configure({ night_from: '00:00', night_until: '23:59', max_first_contacts_per_day: 50 });
+		const c = await newErrand({ counterpart_phone: '+5511977770062', counterpart_name: 'Tailor', goal: 'Ask about a jacket fitting' });
+		await approve(c, 'Can I book a fitting for Thursday?');
+		const held = await sendIt(c);
+		assert.equal(textsTo(held.sends, '+5511977770062'), [], 'nothing leaves at night');
+		assert.match(toOwner(held.sends)[0], /held until 23:59/);
+		assert.subset(await errand(c), { held_night: true, held_approved: true });
+		await configure({ night_from: '22:00', night_until: '22:00', autonomy: 'L0' });
+		const mark = await t.mock.mark();
+		const released = await t.run('Every 15 minutes');
+		assert.equal(released.status, 'success', released.describe());
+		const sends = await sendsSince(mark);
+		assert.equal(textsTo(sends, '+5511977770062').length, 0, 'not sent at L0');
+		assert.match(textsTo(sends, OWNER)[0], /was not sent: the autonomy is L0 now/);
+		assert.subset(await errand(c), { held_night: false, held_approved: false });
+		assert.match((await errand(c)).pending_text, /fitting for Thursday/, 'the text stays for you');
+		await turn(await ownerSays(`/cancelar ${c}`), { models: 0 });
+		await configure({ autonomy: 'L1' });
+	});
+
 	await t.step('at most N first contacts a day, and L0 never sends', async () => {
 		await configure({ max_first_contacts_per_day: 1 });
 		const c = await newErrand({ counterpart_phone: '+5511977770061', counterpart_name: 'Florist', goal: 'Order flowers for Sunday' });

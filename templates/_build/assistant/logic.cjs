@@ -90,11 +90,14 @@ function parseOwner(text) {
 	return { command, code, rest };
 }
 
+/** True when a text carries money, a document or a secret, in English or Portuguese. A letter next to a word ends it, a digit does not. */
+function sensitiveText(text) {
+	return /(?<!\p{L})(?:pay(?:ments?|ing)?|pix|invoices?|boletos?|transfers?|transfer[eê]ncias?|refunds?|deposits?|dep[oó]sitos?|sinal|contracts?|sign(?:ing)?|passwords?|senhas?|cpf|rg|passports?|iban|card number|credit card|cart[aã]o|bank account|conta banc[aá]ria|pagar|pagamentos?|faturas?|contratos?|assinar|reembolsos?|\d+\s?(?:reais|usd|eur|brl))(?!\p{L})|[$€£]\s?\d|\bR\$\s?\d/iu.test(String(text || ''));
+}
+
 /** True when the card carries money, a document, a secret or anything to share: such an errand is never autonomous. */
 function sensitiveCard(errand) {
-	const goal = String(errand.goal || '');
-	const shares = String(errand.may_share || '').trim();
-	return !!shares || /\b(pay|payment|pix|invoice|boleto|transfer|refund|contract|sign|password|senha|cpf|passport|pagar|pagamento|fatura|contrato|assinar|reembolso|\d+\s?(reais|usd|eur|brl))\b|[$€£]\s?\d|\bR\$\s?\d/i.test(goal);
+	return !!String(errand.may_share || '').trim() || sensitiveText(errand.goal);
 }
 
 /** L0 only drafts, L1 asks before every message, L2 sends inside the policy and never on a sensitive card. */
@@ -151,6 +154,7 @@ function validateDraft(draft, context) {
 		pending_text: '',
 		pending_kind: '',
 		held_night: false,
+		held_approved: false,
 		intro_sent: false,
 		nudges: 0,
 		first_sent_at: '',
@@ -201,12 +205,15 @@ function egressPersonal(input) {
 	if (/sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|tn_(?:live|test)_[A-Za-z0-9]{4,}|xi-api-key|-----BEGIN [A-Z ]*KEY/i.test(flat)) return { ok: false, reason: 'the message looks like it carries a credential' };
 	if (/turbo notify|api key|n8n|\b(free|lone wolf|business) plan\b|\bquota\b|\bbot\b/i.test(flat)) return { ok: false, reason: 'the message talks about the tooling behind the assistant' };
 	const entries = String(errand.may_share || '').split('|').map((entry) => entry.trim().toLowerCase()).filter(Boolean);
-	const wordIn = (needle, text) => new RegExp('(^|[^\\p{L}\\p{N}])' + needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es)?($|[^\\p{L}\\p{N}])', 'u').test(text);
+	const escape = (needle) => needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	// An allowed entry must match whole (letters and digits both end it). A listed word is found even with digits stuck to it: senha1234.
+	const wordIn = (needle, text) => new RegExp('(^|[^\\p{L}\\p{N}])' + escape(needle) + '(?:s|es)?($|[^\\p{L}\\p{N}])', 'u').test(text);
+	const listedIn = (needle, text) => new RegExp('(^|[^\\p{L}])' + escape(needle) + '(?:s|es)?($|[^\\p{L}])', 'u').test(text);
 	const allowedText = (needle) => entries.some((entry) => wordIn(needle, entry));
 	const allowedDigits = (needle) => entries.some((entry) => entry.replace(/\D/g, '').includes(needle));
 	const counterpart = String(errand.counterpart_phone || '').replace(/\D/g, '');
 	for (const word of String(settings.never_share || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)) {
-		if (wordIn(word, lower) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
+		if (listedIn(word, lower) && !allowedText(word)) return { ok: false, reason: 'the message mentions "' + word + '", which is on your never share list' };
 	}
 	// Numbers: digits separated by up to seven characters that are not letters form one run, whatever the separators are.
 	// A run is let through only when everything in it is a valid calendar date or a clock time (at most 14 digits), so a
@@ -346,7 +353,7 @@ function decide(input) {
 			// A waiting first message already carries its intro line; the owner's own words get it here.
 			if (cmd.command === 'say' && kind === 'first' && !(state && state.intro === false)) text = introLine(errand.language, settings.owner_name) + '\n\n' + text;
 			if (!errand.first_sent_at && firstContactsToday(rows, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return owner('You reached the limit of first contacts for today. Send /enviar ' + errand.code + ' tomorrow.');
-			if (inNight(now, settings)) return patch({ pending_text: text, pending_kind: kind, held_night: true }, 'It is night. The message to ' + (errand.counterpart_name || errand.counterpart_phone) + ' is held until ' + (settings.night_until || '07:00') + '.');
+			if (inNight(now, settings)) return patch({ pending_text: text, pending_kind: kind, held_night: true, held_approved: true }, 'It is night. The message to ' + (errand.counterpart_name || errand.counterpart_phone) + ' is held until ' + (settings.night_until || '07:00') + '.');
 			return sendEffect(errand, text, kind, now, e.event_id, 'The message went to ' + (errand.counterpart_name || errand.counterpart_phone) + '.', settings);
 		}
 		return none('a command with no rule');
@@ -384,7 +391,7 @@ function sendEffect(errand, text, kind, now, key, ownerText, settings) {
 		code: errand.code,
 		errand_patch: {
 			status: errand.status === 'needs_owner' || errand.status === 'approved' ? 'contacting' : errand.status,
-			pending_text: '', pending_kind: '', held_night: false,
+			pending_text: '', pending_kind: '', held_night: false, held_approved: false,
 			intro_sent: errand.intro_sent || kind === 'first',
 			first_sent_at: first ? new Date(now).toISOString() : errand.first_sent_at,
 			last_activity_at: new Date(now).toISOString(),
@@ -440,16 +447,32 @@ function readWriter(input) {
 	if (!checked.ok) return ask('I blocked the message I drafted: ' + checked.reason + '.');
 	const introOn = !(state && state.intro === false);
 	if (kind === 'first' && introOn) text = introLine(errand.language || o.language, settings.owner_name) + '\n\n' + text;
-	const level = effectiveAutonomy(errand, settings);
-	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false };
+	let level = effectiveAutonomy(errand, settings);
+	// A card with a harmless goal can still end up asking for money or a document: what is written and what came in count too.
+	if (level === 'L2' && (sensitiveText(text) || sensitiveText(work.incoming))) level = 'L1';
+	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false, held_approved: false };
 	const card = 'Errand ' + errand.code + ', message to ' + name + ':\n"' + text + '"\n' + (level === 'L0' ? 'Autonomy is L0: copy it and send it yourself.' : 'Send /enviar ' + errand.code + ' to send it, /dizer ' + errand.code + ' text for your own words, /cancelar ' + errand.code + ' to stop.');
 	// Nothing leaves on its own unless the model said how sure it was: a missing or null confidence waits for /enviar like L1.
 	const sure = typeof o.confidence === 'number' && o.confidence >= 0.6;
 	if (level !== 'L2' || !sure) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: card, owner_key: work.owner_key };
 	if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: 'You reached the limit of first contacts for today. The message waits: send /enviar ' + errand.code + ' tomorrow.', owner_key: work.owner_key };
-	if (inNight(now, settings)) return { action: 'effect', code: errand.code, errand_patch: { ...hold, held_night: true }, thread_entry: work.thread_entry, owner_text: 'It is night. The message to ' + name + ' is held until ' + (settings.night_until || '07:00') + '.', owner_key: work.owner_key };
+	if (inNight(now, settings)) return { action: 'effect', code: errand.code, errand_patch: { ...hold, held_night: true, held_approved: false }, thread_entry: work.thread_entry, owner_text: 'It is night. The message to ' + name + ' is held until ' + (settings.night_until || '07:00') + '.', owner_key: work.owner_key };
 	const sent = sendEffect({ ...errand, status: base.status || errand.status }, text, kind, now, work.owner_key.replace(/^owner-/, ''), '', settings);
 	return { ...sent, errand_patch: { ...base, ...sent.errand_patch }, thread_entry: [work.thread_entry, sent.thread_entry].filter(Boolean) };
+}
+
+/**
+ * Why a message held for the night must not go out now, or null when it may. The hold was decided hours ago: the autonomy
+ * level, the never share words or the card may have changed since. Never at L0; an automatic hold only while the level is
+ * still L2; a hold the owner approved at any level above L0.
+ */
+function releaseBlock(errand, settings) {
+	const level = effectiveAutonomy(errand, settings);
+	if (level === 'L0') return 'the autonomy is L0 now, so nothing leaves on its own';
+	if (level !== 'L2' && errand.held_approved !== true) return 'the autonomy is ' + level + ' now and you had not approved this message';
+	if (sensitiveText(errand.pending_text) && errand.held_approved !== true) return 'the message touches money, a document or a secret and you had not approved it';
+	const checked = egressPersonal({ text: errand.pending_text, errand, settings });
+	return checked.ok ? null : 'the message no longer passes the checks (' + checked.reason + ')';
 }
 
 /** What the clock decides every 15 minutes: expiry at the deadline, at most two nudges, release of messages held for the night. */
@@ -472,6 +495,12 @@ function sweep(input) {
 		if (errand.held_night === true && errand.pending_text && !inNight(now, settings)) {
 			if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) continue;
 			const slot = String(now).slice(0, 10);
+			const blocked = releaseBlock(errand, settings);
+			if (blocked) {
+				const level = effectiveAutonomy(errand, settings);
+				items.push({ action: 'effect', kind: 'clock', release_hold: true, code: errand.code, errand_patch: { held_night: false, held_approved: false }, owner_text: 'The message to ' + name + ' held for the night was not sent: ' + blocked + '.\n' + (level === 'L0' ? 'Copy it and send it yourself:\n"' + errand.pending_text + '"' : 'Send /enviar ' + errand.code + ' to send it, or /cancelar ' + errand.code + '.'), owner_key: 'release-hold-' + errand.code + '-' + slot });
+				continue;
+			}
 			items.push({ ...sendEffect(errand, errand.pending_text, errand.pending_kind || 'reply', now, 'release-' + errand.code + '-' + slot, 'The held message to ' + name + ' went out.', settings), kind: 'clock' });
 			continue;
 		}
@@ -491,7 +520,9 @@ function confirmClock(item, errand, state, context) {
 	const patch = item.errand_patch || {};
 	if (patch.status === 'expired') return errand.deadline_at && new Date(errand.deadline_at).getTime() <= new Date(item.now).getTime() ? item : null;
 	if (state && state.paused === true) return null;
+	if (item.release_hold === true) return errand.held_night === true && errand.pending_text ? item : null;
 	if (item.send_text !== undefined) {
+		if (releaseBlock(errand, (context && context.settings) || {})) return null;
 		if (!(errand.held_night === true && errand.pending_text === item.send_text && ['approved', 'contacting', 'waiting', 'needs_owner'].includes(errand.status))) return null;
 		// Releases of one sweep count each other: the rows are read again before every item.
 		const limit = Number((context && context.settings && context.settings.max_first_contacts_per_day)) || 5;
@@ -504,13 +535,13 @@ function confirmClock(item, errand, state, context) {
 
 /** The functions each function may call. The builder embeds these with it, and the test runs it with only these. */
 const DEPENDENCIES = {
-	localClock: [], inNight: ['localClock'], assertStatus: [], makeCode: [], parseOwner: [], sensitiveCard: [], effectiveAutonomy: ['sensitiveCard'],
+	localClock: [], inNight: ['localClock'], assertStatus: [], makeCode: [], parseOwner: [], sensitiveText: [], sensitiveCard: ['sensitiveText'], effectiveAutonomy: ['sensitiveCard'], releaseBlock: ['effectiveAutonomy', 'sensitiveText', 'egressPersonal'],
 	firstContactsToday: ['localClock'], validateDraft: ['makeCode'], ownerCard: ['effectiveAutonomy'], egressPersonal: [], introLine: [],
 	sendEffect: [], decide: ['parseOwner', 'assertStatus', 'effectiveAutonomy', 'sensitiveCard', 'egressPersonal', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect', 'introLine'],
-	readWriter: ['egressPersonal', 'introLine', 'effectiveAutonomy', 'sensitiveCard', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect'],
-	sweep: ['assertStatus', 'inNight', 'localClock', 'firstContactsToday', 'sendEffect'],
-	confirmClock: ['firstContactsToday', 'localClock'],
+	readWriter: ['egressPersonal', 'introLine', 'effectiveAutonomy', 'sensitiveCard', 'sensitiveText', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect'],
+	sweep: ['assertStatus', 'inNight', 'localClock', 'firstContactsToday', 'sendEffect', 'releaseBlock', 'effectiveAutonomy', 'sensitiveText', 'sensitiveCard', 'egressPersonal'],
+	confirmClock: ['firstContactsToday', 'localClock', 'releaseBlock', 'effectiveAutonomy', 'sensitiveText', 'sensitiveCard', 'egressPersonal'],
 };
 const CONSTANTS = { OPEN, ACTIVE, STATUSES };
 
-module.exports = { localClock, inNight, assertStatus, makeCode, parseOwner, sensitiveCard, effectiveAutonomy, firstContactsToday, validateDraft, ownerCard, egressPersonal, introLine, sendEffect, decide, readWriter, sweep, confirmClock, DEPENDENCIES, CONSTANTS };
+module.exports = { localClock, inNight, assertStatus, makeCode, parseOwner, sensitiveText, sensitiveCard, effectiveAutonomy, releaseBlock, firstContactsToday, validateDraft, ownerCard, egressPersonal, introLine, sendEffect, decide, readWriter, sweep, confirmClock, DEPENDENCIES, CONSTANTS };
