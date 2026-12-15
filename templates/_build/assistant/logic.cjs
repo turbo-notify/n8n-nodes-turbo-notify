@@ -113,8 +113,8 @@ function sensitiveText(text) {
 	const folded = foldText(text).replace(/\s+/g, ' ');
 	if (folded.length > 8000) return true;
 	const words = /(?<!\p{L})(?:pay(?:ments?|ing)?|paid|pago|pix|dollars?|euros?|d[oó]lares?|reais|real brasileiro|usd|eur|brl|gbp|cad|aud|mxn|ars|pounds?|libras?|thousand|million|milh[aã]o|milh[oõ]es|transferir|depositar|signatures?|signed|assinatura|invoices?|boletos?|transfers?|transfer[eê]ncias?|refunds?|deposits?|dep[oó]sitos?|sinal|contracts?|sign(?:ing)?|passwords?|senhas?|cpf|rg|passports?|iban|card number|credit card|cart[aã]o|bank account|conta banc[aá]ria|pagar|pagamentos?|faturas?|contratos?|assinar|reembolsos?)(?!\p{L})/iu;
-	// A money sign next to a digit on either side, or a digit with a magnitude (5k, 5 mil, 2bn).
-	return words.test(folded) || /\p{Sc} ?\d|\d ?\p{Sc}|\d ?(?:k|mil|bn)(?!\p{L})/iu.test(folded);
+	// A money sign next to a digit on either side, or a digit with a magnitude (5k, 5 mil, 2bn), also glued to a currency code (5kusd, 5milreais).
+	return words.test(folded) || /\p{Sc} ?\d|\d[.,]? ?\p{Sc}|\d ?(?:k|mil|bn)(?!\p{L})|\d ?(?:k|m|mi|mil|bn) ?(?:reais|usd|eur|brl|gbp|cad|aud|mxn|ars|pounds?|libras?)(?!\p{L})/iu.test(folded);
 }
 
 /** True when the card carries money, a document, a secret or anything to share: such an errand is never autonomous. */

@@ -538,3 +538,11 @@ test('security review round 9: money is found linearly, a currency word counts o
 	assert.ok(Date.now() - started < 500, 'linear on digits and spaces');
 	assert.equal(sensitiveText('x'.repeat(9000)), true, 'too long to be a chat message');
 });
+
+test('security review round 10: a magnitude glued to a currency code and a sign after a separator', () => {
+	for (const text of ['5kusd', 'send 5kBRL', '2mUSD', '5milreais', '200.\u20AC', '1.500,\u20AC']) assert.equal(sensitiveText(text), true, text);
+	for (const text of ['10m away', 'a 5mm screw', 'Tuesday 10.30']) assert.equal(sensitiveText(text), false, text);
+	const started = Date.now();
+	for (const text of ['5k'.repeat(3500), '1.'.repeat(3500), '1m '.repeat(2500)]) sensitiveText(text);
+	assert.ok(Date.now() - started < 500, 'still linear');
+});
