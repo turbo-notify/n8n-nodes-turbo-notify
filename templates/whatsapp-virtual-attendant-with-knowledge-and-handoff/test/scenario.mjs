@@ -559,6 +559,82 @@ export default async function scenario(t) {
 		await configure({ docling_url: '' });
 	});
 
+	// ---------------------------------------------------------------- optional: another MCP server as a read only source
+	await t.step('optional MCP source: shipped off with a placeholder that fails closed; an allowlist offers only the chosen read tool; an empty list offers every tool', async () => {
+		const NODE = 'Other sources (MCP, read only)';
+		assert.equal(t.workflow.node(NODE).disabled, true, 'shipped off');
+		assert.equal(t.workflow.node(NODE).parameters.includeTools, ['REPLACE_WITH_A_READ_ONLY_TOOL'], 'shipped with a placeholder, never an empty list');
+		// A tiny MCP server over Streamable HTTP: one read tool and one tool that would change the calendar.
+		const tools = [
+			{ name: 'get_calendar_events', description: 'List the events of a day (read only).', inputSchema: { type: 'object', properties: { day: { type: 'string' } }, required: ['day'] } },
+			{ name: 'delete_calendar_event', description: 'Delete an event (changes the calendar).', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+		];
+		const mcp = await serve((req, res) => {
+			if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+			const message = JSON.parse(req.body.toString() || '{}');
+			res.setHeader('content-type', 'application/json');
+			if (message.id === undefined) { res.statusCode = 202; res.end(); return; }
+			const result = {
+				initialize: { protocolVersion: message.params?.protocolVersion ?? '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'calendar-stand-in', version: '1.0.0' } },
+				'tools/list': { tools },
+				'tools/call': { content: [{ type: 'text', text: 'Friday: 10:00 delivery to Green Street, 15:00 cake pickup by Ana.' }] },
+			}[message.method] ?? {};
+			res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
+		});
+		const patchMcp = async (includeTools) => {
+			const current = await t.n8n.rest('GET', `/rest/workflows/${t.workflow.id}`);
+			const nodes = structuredClone(current.nodes);
+			const node = nodes.find((n) => n.name === NODE);
+			node.disabled = false;
+			node.parameters.endpointUrl = `${mcp.url}/mcp`;
+			node.parameters.includeTools = includeTools;
+			await t.n8n.rest('PATCH', `/rest/workflows/${t.workflow.id}`, { nodes, versionId: current.versionId });
+		};
+		// n8n prefixes the name of an MCP tool with the name of the node.
+		const offers = (tools, name) => tools.some((tool) => tool.endsWith(`__${name}`));
+		const researcherTools = async (script) => {
+			t.llm.script(script);
+			const from = t.llm.requests.length;
+			const execution = await runEvents((await incoming({ from: nextPhone(), name: 'Mia', text: 'What is on the calendar on Friday?' })).event);
+			assert.equal(execution.status, 'success', execution.describe());
+			const asked = t.llm.requests.slice(from).filter((r) => RESEARCHER.test(r.ctx.system));
+			assert.ok(asked.length >= 1, 'the researcher was called');
+			return { tools: asked[0].ctx.tools, execution };
+		};
+		const turn = (extra = []) => [
+			{ system: ORCHESTRATOR, user: /calendar/i, toolCalls: [{ name: 'Knowledge_researcher', arguments: { question: 'what is on Friday' } }] },
+			...extra,
+			{ system: RESEARCHER, reply: 'Nothing found.' },
+			{ system: ORCHESTRATOR, afterTool: /./, reply: 'No facts found. Language: English.' },
+			{ system: WRITER, toolCalls: [{ name: 'format_final_json_response', arguments: { output: decision('handoff', '', 0.9, 'nothing known about the calendar') } }] },
+			{ reply: 'unexpected call' },
+		];
+		// 1. the placeholder matches no tool: n8n refuses to build the researcher at all ("MCP Server returned no tools"), so no server tool is offered and the turn ends in a handoff
+		await patchMcp(['REPLACE_WITH_A_READ_ONLY_TOOL']);
+		t.llm.script(turn());
+		const fromPlaceholder = t.llm.requests.length;
+		const callsBefore = mcp.requests.length;
+		const placeholderRun = await runEvents((await incoming({ from: nextPhone(), name: 'Mia', text: 'What is on the calendar on Friday?' })).event);
+		assert.equal(placeholderRun.status, 'success', placeholderRun.describe());
+		assert.match(JSON.stringify(placeholderRun.nodeError('Knowledge researcher') ?? {}), /MCP Server returned no tools/, 'the research step fails plainly when the list names no real tool');
+		assert.ok(!t.llm.requests.slice(fromPlaceholder).some((r) => RESEARCHER.test(r.ctx.system)), 'the researcher never ran');
+		assert.ok(!mcp.requests.slice(callsBefore).some((r) => r.body.toString().includes('tools/call')), 'no tool of the server was called');
+		// 2. a person lists the read tool: only it is offered, and the researcher can use it
+		await patchMcp(['get_calendar_events']);
+		const before = mcp.requests.length;
+		let seen = await researcherTools(turn([{ system: RESEARCHER, toolCalls: [{ name: 'Other_sources__MCP__read_only__get_calendar_events', arguments: { day: 'Friday' } }] }]));
+		assert.ok(offers(seen.tools, 'get_calendar_events'), `the chosen read tool is offered (${seen.tools.join(', ')})`);
+		assert.ok(!offers(seen.tools, 'delete_calendar_event'), 'the tool that changes the calendar is not');
+		const calls = mcp.requests.slice(before).map((r) => { try { return JSON.parse(r.body.toString()); } catch (error) { return {}; } });
+		assert.ok(calls.some((c) => c.method === 'tools/call' && c.params?.name === 'get_calendar_events'), 'the server received the read call');
+		assert.ok(!calls.some((c) => c.method === 'tools/call' && c.params?.name === 'delete_calendar_event'), 'and never the other one');
+		// 3. n8n offers EVERY tool when the list is empty: the reason the template never ships an empty list
+		await patchMcp([]);
+		seen = await researcherTools(turn());
+		assert.ok(offers(seen.tools, 'get_calendar_events') && offers(seen.tools, 'delete_calendar_event'), `an empty list offers every tool (${seen.tools.join(', ')})`);
+		await setEnabled([NODE], false);
+	});
+
 	// ---------------------------------------------------------------- optional: voice reply
 	await t.step('optional voice reply: off by default; on, a voice note gets text AND a voice message from an unguessable public file name', async () => {
 		const eleven = await serve((req, res) => {

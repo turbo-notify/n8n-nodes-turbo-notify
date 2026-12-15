@@ -63,7 +63,7 @@ Run Docling Serve, set `docling_url` and send a document in your own chat. It be
 
 ### Optional: another MCP source
 
-Enable `Other sources (MCP, read only)`, set its address and credential, and list in `Tools to include` only the read tools you choose. The node ships with the placeholder `REPLACE_WITH_A_READ_ONLY_TOOL`, which matches no tool, so it offers nothing until you replace it. Never leave the list empty: in n8n an empty list offers every tool of the server. A contact's text reaches the researcher, so never allow a tool that can change anything or read other people's chats (for example the message and contact reads of the Turbo Notify MCP server). The privacy of what a source returns is not enforced by this workflow: you decide what it may see.
+Enable `Other sources (MCP, read only)`, set its address and credential, and list in `Tools to include` only the read tools you choose. The node ships with the placeholder `REPLACE_WITH_A_READ_ONLY_TOOL`, which matches no tool, so it offers nothing: the research step stops with "MCP Server returned no tools" until you replace it. Never leave the list empty: in n8n an empty list offers every tool of the server. A contact's text reaches the researcher, so never allow a tool that can change anything or read other people's chats (for example the message and contact reads of the Turbo Notify MCP server). The privacy of what a source returns is not enforced by this workflow: you decide what it may see.
 
 ## Data Tables
 
@@ -111,7 +111,7 @@ MODEL_CASES_KEY_FILE=<file with an OpenRouter key> node templates/harness/run-te
 ### What is not proven
 
 - The scenario above used a scripted model. A real model answered only the eight cases of the previous section, with a free open model.
-- Docling, the storage and an MCP server were stand-ins or not run (the MCP node is shipped off). Only the requests this workflow sends were checked. The text to speech request alone was sent once to the real ElevenLabs API on 2026-12-15 with a free account and a premade voice: `200`, `audio/mpeg`, an MP3 (44.1 kHz, 128 kbps) of the sentence. The upload and the voice message that follow were not run with a real storage.
+- Docling, the storage and an MCP server were stand-ins (the MCP node is shipped off). The scenario ran the MCP node against a stand-in MCP server over Streamable HTTP: the placeholder offers no tool, a list with one read tool offers only it and the call reaches the server, and an empty list offers every tool. Only the requests this workflow sends were checked. The text to speech request alone was sent once to the real ElevenLabs API on 2026-12-15 with a free account and a premade voice: `200`, `audio/mpeg`, an MP3 (44.1 kHz, 128 kbps) of the sentence. The upload and the voice message that follow were not run with a real storage.
 - The instant trigger is shipped off and was not run. The first-contact notice `ai_notice` was not exercised by the scenario.
 - A reply to a contact is one message per event; there is no debounce.
 - Two events of the same contact in ONE poll batch are handled in order: if the contact writes first and you type in the chat right after, the answer to the first may go before your takeover is seen. Consent and silence are read again after the model answers, so a STOP, a pause or a takeover recorded by then is respected.
