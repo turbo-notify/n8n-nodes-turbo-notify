@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const logic = createRequire(import.meta.url)('./logic.cjs');
-const { decide, readWriter, sweep, confirmClock, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, sensitiveCard, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
+const { decide, readWriter, sweep, confirmClock, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, sensitiveCard, sensitiveText, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
 
 const settings = { owner_phone: '+5511977770000', owner_name: 'Ana', autonomy: 'L1', utc_offset_hours: 0, night_from: '22:00', night_until: '07:00', max_open_errands: 5, max_first_contacts_per_day: 5, deadline_days: 7, nudge_after_hours: 24, max_nudges: 2, never_share: 'cpf, password, rg' };
 const settingsL2 = { ...settings, autonomy: 'L2' };
@@ -424,4 +424,29 @@ test('security review: a never share word is found even with digits stuck to it,
 	assert.match(out.owner_text, /\/enviar K7M2/);
 	const harmless = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: { ...work, incoming: 'Is Tuesday fine?' }, errand: l2, state: {}, settings: { ...settings, autonomy: 'L2' }, now: '2026-12-15T12:00:00Z', errands: [l2] });
 	assert.equal(harmless.send_text, 'Tuesday works.');
+});
+
+test('security review round 3: hidden characters, the whole conversation and a new message all keep L2 from sending on its own', () => {
+	assert.equal(sensitiveText('We need a dep\u200Bosit today'), true, 'a zero width character inside the word');
+	assert.equal(sensitiveText('Send \u0662\u0660\u0660 usd'), true, 'other digit sets');
+	assert.equal(sensitiveText('Please transferir the amount, signed and paid in dollars'), true);
+	assert.equal(sensitiveText('Tuesday at ten works for me'), false);
+	// the talk turned to money in an earlier message: a later harmless reply and a nudge do not go on their own
+	const l2 = errand({ autonomy: 'L2', status: 'contacting', first_sent_at: NOON, thread: 'Clinic: the deposit is due before the visit' });
+	const work = (purpose) => ({ purpose, incoming: purpose === 'reply' ? 'Is Tuesday fine?' : '', errand_patch: {}, owner_key: 'owner-x', thread_entry: 'in' });
+	for (const purpose of ['reply', 'nudge']) {
+		const out = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(purpose), errand: l2, state: {}, settings: settingsL2, now: '2026-12-15T12:00:00Z', errands: [l2] });
+		assert.equal(out.send_text, undefined, purpose + ' waits for /enviar');
+		assert.match(out.owner_text, /\/enviar K7M2/);
+	}
+	const clean = { ...l2, thread: 'Clinic: Tuesday is free' };
+	assert.equal(readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work('reply'), errand: clean, state: {}, settings: settingsL2, now: '2026-12-15T12:00:00Z', errands: [clean] }).send_text, 'Tuesday works.');
+	// an automatic hold does not survive a new message from the other person
+	const automatic = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON, held_night: true, held_approved: false, pending_text: 'Tuesday works.', pending_kind: 'reply' });
+	const inbound = decide({ e: ev({ preview: 'Actually we need a deposit', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [automatic], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(inbound.errand_patch.held_night, false, 'the old text waits for /enviar');
+	assert.match(inbound.owner_text, /no longer goes out on its own/);
+	const approved = { ...automatic, held_approved: true };
+	const keep = decide({ e: ev({ preview: 'Thanks', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [approved], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(keep.errand_patch.held_night, undefined, 'a text you approved stays held');
 });
