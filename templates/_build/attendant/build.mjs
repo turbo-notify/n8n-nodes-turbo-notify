@@ -75,7 +75,7 @@ const SETTING_NOTES = {
 	human_hold_hours: 'hours the assistant stays silent after you or a person writes in a chat from the WhatsApp app.',
 	voice_reply: 'off, when_voice (answer a voice note also with a voice message) or always. Needs the optional voice nodes enabled.',
 	elevenlabs_base_url: 'the text to speech service address. Change it only for a proxy.',
-	elevenlabs_voice_id: 'the voice to speak with, from your ElevenLabs account.',
+	elevenlabs_voice_id: 'the voice to speak with, from your ElevenLabs account. On the free plan use a voice listed in your account (a premade one): library voices need a paid plan through the API.',
 	elevenlabs_model: 'the speech model.',
 	audio_put_base_url: 'where the audio file is uploaded with PUT, for example a bucket address. The file name is added at the end.',
 	audio_public_base_url: 'the public address of the same place. WhatsApp downloads the audio from it, so anyone with the link can play it until it expires: set an expiry rule on that place.',

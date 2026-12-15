@@ -443,7 +443,9 @@ function readWriter(input) {
 	const level = effectiveAutonomy(errand, settings);
 	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false };
 	const card = 'Errand ' + errand.code + ', message to ' + name + ':\n"' + text + '"\n' + (level === 'L0' ? 'Autonomy is L0: copy it and send it yourself.' : 'Send /enviar ' + errand.code + ' to send it, /dizer ' + errand.code + ' text for your own words, /cancelar ' + errand.code + ' to stop.');
-	if (level !== 'L2') return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: card, owner_key: work.owner_key };
+	// Nothing leaves on its own unless the model said how sure it was: a missing or null confidence waits for /enviar like L1.
+	const sure = typeof o.confidence === 'number' && o.confidence >= 0.6;
+	if (level !== 'L2' || !sure) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: card, owner_key: work.owner_key };
 	if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: 'You reached the limit of first contacts for today. The message waits: send /enviar ' + errand.code + ' tomorrow.', owner_key: work.owner_key };
 	if (inNight(now, settings)) return { action: 'effect', code: errand.code, errand_patch: { ...hold, held_night: true }, thread_entry: work.thread_entry, owner_text: 'It is night. The message to ' + name + ' is held until ' + (settings.night_until || '07:00') + '.', owner_key: work.owner_key };
 	const sent = sendEffect({ ...errand, status: base.status || errand.status }, text, kind, now, work.owner_key.replace(/^owner-/, ''), '', settings);

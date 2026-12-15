@@ -54,7 +54,7 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 ### Optional: voice reply
 
 1. Create an **HTTP Header Auth** credential named `ElevenLabs key` (header `xi-api-key`). The key lives only in that credential, never in the workflow.
-2. Set `elevenlabs_voice_id`, `audio_put_base_url` (where the file is uploaded with PUT, for example a bucket address) and `audio_public_base_url` (the public address of the same place, https). Set `voice_reply` to `when_voice` or `always`.
+2. Set `elevenlabs_voice_id` (on the free plan use one of the voices listed in your account, for example a premade one: a library voice is answered with `402 paid_plan_required`), `audio_put_base_url` (where the file is uploaded with PUT, for example a bucket address) and `audio_public_base_url` (the public address of the same place, https). Set `voice_reply` to `when_voice` or `always`.
 3. Enable the five grey nodes in the section `6b. Voice reply`. The audio arrives as an audio file, not a voice note. If the voice service fails, the text answer is still sent.
 
 ### Optional: documents become knowledge
@@ -76,7 +76,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `ed8b9895fcd536aa167732807a691541c1a3e2d9e9d24831caf2de8e6c7947ee` |
+| `workflow.json` | SHA-256 `858d8aeff4018efa93f849625ae8bf3bc78ef2d14b59141ae090f941cfa17a29` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |
@@ -111,7 +111,7 @@ MODEL_CASES_KEY_FILE=<file with an OpenRouter key> node templates/harness/run-te
 ### What is not proven
 
 - The scenario above used a scripted model. A real model answered only the eight cases of the previous section, with a free open model.
-- ElevenLabs, Docling, the storage and an MCP server were stand-ins or not run (the MCP node is shipped off). Only the requests this workflow sends were checked.
+- Docling, the storage and an MCP server were stand-ins or not run (the MCP node is shipped off). Only the requests this workflow sends were checked. The text to speech request alone was sent once to the real ElevenLabs API on 2026-12-15 with a free account and a premade voice: `200`, `audio/mpeg`, an MP3 (44.1 kHz, 128 kbps) of the sentence. The upload and the voice message that follow were not run with a real storage.
 - The instant trigger is shipped off and was not run. The first-contact notice `ai_notice` was not exercised by the scenario.
 - A reply to a contact is one message per event; there is no debounce.
 - Two events of the same contact in ONE poll batch are handled in order: if the contact writes first and you type in the chat right after, the answer to the first may go before your takeover is seen. Consent and silence are read again after the model answers, so a STOP, a pause or a takeover recorded by then is respected.

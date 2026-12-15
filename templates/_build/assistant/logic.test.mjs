@@ -366,3 +366,15 @@ test('review round 5: lowering the autonomy setting tightens the errands already
 	assert.equal(effectiveAutonomy({ autonomy: 'L1' }, { autonomy: 'L2' }), 'L1', 'raising the setting does not loosen an errand');
 	assert.equal(effectiveAutonomy({ autonomy: 'L2', goal: 'Pay the invoice' }, { autonomy: 'L2' }), 'L1');
 });
+
+test('security review: at L2 a missing or null confidence never sends on its own', () => {
+	const l2 = errand({ autonomy: 'L2', first_sent_at: NOON });
+	for (const confidence of [undefined, null, 'high', 0.59]) {
+		const out = readWriter({ out: { action: 'reply', text: 'Tuesday works.', ...(confidence === undefined ? {} : { confidence }) }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NOON, errands: [l2] });
+		if (confidence === 0.59) { assert.equal(out.errand_patch.status, 'needs_owner'); continue; }
+		assert.equal(out.send_text, undefined, 'nothing is sent for confidence ' + String(confidence));
+		assert.equal(out.errand_patch.pending_text, 'Tuesday works.', 'the draft waits for /enviar');
+	}
+	const sure = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NOON, errands: [l2] });
+	assert.equal(sure.send_text, 'Tuesday works.');
+});
