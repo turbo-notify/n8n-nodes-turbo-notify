@@ -468,3 +468,15 @@ test('security review round 4: a sensitive message is remembered on the errand, 
 	assert.equal(drafted.send_text, undefined);
 	assert.equal(drafted.errand_patch.autonomy, 'L1');
 });
+
+test('security review round 5: the lowering to L1 survives a writer answer that arrives after the errand moved on', () => {
+	const l2 = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON });
+	const work = { purpose: 'reply', incoming: 'We need a deposit first', errand_patch: { last_activity_at: NOON, autonomy: 'L1' }, owner_key: 'owner-x', thread_entry: 'in' };
+	const out = { out: { action: 'reply', text: 'Thanks.', confidence: 0.9 }, work, state: {}, settings: settingsL2, now: NOON };
+	const paused = readWriter({ ...out, errand: l2, state: { paused: true }, errands: [l2] });
+	assert.equal(paused.errand_patch.autonomy, 'L1', 'the assistant was paused while the model worked');
+	const waiting = errand({ ...l2, pending_text: 'An older message waits' });
+	assert.equal(readWriter({ ...out, errand: waiting, errands: [waiting] }).errand_patch.autonomy, 'L1', 'a message started waiting meanwhile');
+	const l1 = errand({ autonomy: 'L1', status: 'waiting', first_sent_at: NOON });
+	assert.equal(readWriter({ ...out, errand: l1, state: { paused: true }, errands: [l1] }).errand_patch.autonomy, undefined, 'nothing to lower');
+});

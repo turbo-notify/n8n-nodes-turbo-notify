@@ -428,7 +428,7 @@ function readWriter(input) {
 	// state read AFTER the model answered; a paused assistant or an errand that moved on gets the thread entry and nothing else.
 	const allowedNow = work.purpose === 'first' ? ['draft', 'approved'] : ['contacting', 'waiting'];
 	if (!errand || (state && state.paused === true) || !allowedNow.includes(errand.status) || (work.purpose !== 'first' && errand.pending_text)) {
-		return { action: 'effect', code: errand ? errand.code : work.code, errand_patch: errand && !['canceled', 'done', 'expired', 'failed'].includes(errand.status) ? { last_activity_at: (work.errand_patch || {}).last_activity_at || errand.last_activity_at } : {}, thread_entry: errand ? work.thread_entry : undefined, owner_text: errand ? '' : 'Errand ' + work.code + ' is gone, so the drafted message was dropped.', owner_key: work.owner_key };
+		return { action: 'effect', code: errand ? errand.code : work.code, errand_patch: errand && !['canceled', 'done', 'expired', 'failed'].includes(errand.status) ? { last_activity_at: (work.errand_patch || {}).last_activity_at || errand.last_activity_at, ...(errand.autonomy === 'L2' && (work.errand_patch || {}).autonomy === 'L1' ? { autonomy: 'L1' } : {}) } : {}, thread_entry: errand ? work.thread_entry : undefined, owner_text: errand ? '' : 'Errand ' + work.code + ' is gone, so the drafted message was dropped.', owner_key: work.owner_key };
 	}
 	let o = out;
 	if (typeof o === 'string') {
