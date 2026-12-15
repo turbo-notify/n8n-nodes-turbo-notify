@@ -81,7 +81,7 @@ Ask your assistant on WhatsApp to deal with a business or a person for you, and 
 1. You write a request in your own chat on WhatsApp, in plain words.
 2. An agent proposes a card: who, what you want, what it may share. Code checks it and saves a draft.
 3. You send /ok with the code. A writer with no tools drafts the first message.
-4. You send /enviar. Only then does it reach the other person (unless you chose autonomy L2 for replies). Every reply they write goes through the same loop.
+4. You send /enviar. Only then does it reach the other person (unless you chose autonomy L2, which also sends the first message after /ok). Every reply they write goes through the same loop.
 5. A clock expires old errands, nudges twice at most and holds messages for the night.
 
 ### Setup
@@ -400,7 +400,7 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.section('Setup, run once', ['Creates the three tables. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the errands table', 'Create the owner_state table']);
 	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and errands 30 days after their deadline.'], ['Every night', 'Forget old event ids', 'Forget old errands']);
 	wf.warning('WhatsApp message (instant)', '## Instant trigger\n\nOff by default. It takes the one webhook address of your organization and needs Lone Wolf or higher. The polling trigger works on every plan.', { dx: 0 });
-	wf.warning('Send to the counterpart', '## Only send node to others\n\nAt L0 and L1 nothing reaches a counterpart before you typed /enviar or /dizer in your own chat. At L2 replies and nudges inside the card leave on their own.', { dx: 0 });
+	wf.warning('Send to the counterpart', '## Only send node to others\n\nAt L0 and L1 nothing reaches a counterpart before you typed /enviar or /dizer in your own chat. At L2 the first message after /ok, replies and nudges inside the card leave on their own.', { dx: 0 });
 	wf.overview(OVERVIEW);
 	return wf;
 }

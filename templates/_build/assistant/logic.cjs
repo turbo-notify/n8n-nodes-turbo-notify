@@ -99,9 +99,13 @@ function sensitiveCard(errand) {
 
 /** L0 only drafts, L1 asks before every message, L2 sends inside the policy and never on a sensitive card. */
 function effectiveAutonomy(errand, settings) {
-	const wanted = ['L0', 'L1', 'L2'].includes(String(errand.autonomy)) ? String(errand.autonomy) : String(settings.autonomy || 'L1');
-	const level = ['L0', 'L1', 'L2'].includes(wanted) ? wanted : 'L1';
-	if (level === 'L2' && sensitiveCard(errand)) return 'L1';
+	// The stricter of the errand's level and the level in the settings: lowering the setting tightens every open errand.
+	const rank = { L0: 0, L1: 1, L2: 2 };
+	const given = (value) => (value in rank ? value : null);
+	const a = given(String(errand.autonomy));
+	const b = given(String(settings.autonomy || 'L1'));
+	let level = a && b ? (rank[a] <= rank[b] ? a : b) : a || b || 'L1';
+	if (level === 'L2' && sensitiveCard(errand)) level = 'L1';
 	return level;
 }
 

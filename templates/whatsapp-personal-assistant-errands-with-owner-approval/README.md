@@ -8,9 +8,10 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 
 - **You are the device.** A command counts only when it is a message you typed in the chat of the connected number with itself (a native message), and `owner_phone` must be that same number. A message from anyone else, a group, or one sent through the API is never a command.
 - **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone` or `owner_name` are placeholders.
-- **Nothing is sent before `/ok <code>` and, by default, `/enviar <code>`.** Autonomy L1 (default) shows every message to you first. L0 only drafts. L2 sends replies inside the card by itself, but never for a card that shares something (`may_share`), mentions a payment, a document or a secret, and never the first message of a card with a limit reached.
+- **Nothing is sent before `/ok <code>` and, by default, `/enviar <code>`.** Autonomy L1 (default) shows every message to you first. L0 only drafts. L2 sends the first message after `/ok`, replies and nudges inside the card by itself, but never for a card that shares something (`may_share`), mentions a payment, a document or a secret, and never the first message of a card with a limit reached.
 - **The counterpart cannot give orders.** Their text is passed to the writer as data inside a fence. A deterministic check refuses any text holding a phone number, an e-mail, a link, a credential or tooling talk that you did not allow to share on that card, and turns it into a question to you.
 - **It talks to real people.** The first message carries one fixed line saying it is the personal assistant of you, writing on your behalf (`/intro off` removes it for the whole workspace). Use it only with people who would expect a message from you. Limits: 5 open errands, 5 first contacts a day, one open errand per person, a night window (default 22:00 to 07:00, your clock) in which nothing leaves.
+- **Run it on the main number of the organization.** The clock (release of held messages, expiry notes, nudges) sends from the main number. Lowering `autonomy` in `Your settings` tightens the errands already open.
 - **If you type to the person yourself, the errand pauses** until you send `/continuar <code>`.
 - **A failed send is told to you in your own chat, but a run error reaches nobody until you set an Error workflow.** The message stays waiting on the errand. If the note to your own chat fails too, only the Executions list shows it. Setup step 9 says how to be told.
 - **Privacy.** The text of the messages you write and of the people you contact goes to the model provider you choose. The Data Table rows (phones, goals, a short thread per errand) stay in your n8n and are removed 30 days after the errand's deadline. Read your provider's data terms. This is not legal advice.
@@ -61,7 +62,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `67435c472bbdc0c5ad25323b987f81073e82fb3002bd4531aa70f53e0ca0cff5` |
+| `workflow.json` | SHA-256 `60ba56f3484459bfe824f49e8ae7993495dcdf69f2c89563bc79f70974bd9a63` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |

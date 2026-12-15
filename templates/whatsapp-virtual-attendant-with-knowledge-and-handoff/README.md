@@ -42,8 +42,8 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 
 1. Install the community node `@turbo-notify/n8n-nodes-turbo-notify` (tested with 1.5.17): Settings > Community Nodes > Install.
 2. In Turbo Notify connect your WhatsApp number and create an API key with `messages:send`, `messages:read` and `events:read`. Create a **Turbo Notify API** credential in n8n.
-3. Create a chat model credential (default OpenAI `gpt-4.1-mini`, an API account with billing). Any chat model that supports tool calling can replace the two model nodes. Another OpenAI compatible provider needs Use Responses API off.
-4. Import `workflow.json`. Select your credentials on every Turbo Notify node and on both model nodes.
+3. Create a chat model credential (default OpenAI `gpt-4.1-mini`, an API account with billing). Any chat model that supports tool calling can replace the four model nodes. Another OpenAI compatible provider needs Use Responses API off.
+4. Import `workflow.json`. Select your credentials on every Turbo Notify node and on the four model nodes.
 5. Click **Execute workflow** on `Run once: set up the tables`. It creates five Data Tables and four sample knowledge rows.
 6. Open the `knowledge` table (Data tables tab): delete the samples and write your own rows. Set `public` true on what a contact may be told.
 7. Open `Your settings` and replace `owner_phone`, `business_name` and `business_facts`. Every setting is explained on the canvas.
@@ -76,7 +76,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `999368e2bdf6ae762500c1c671a0e18c44474d10d2c568b5d6a5474c7da430cb` |
+| `workflow.json` | SHA-256 `4befe9d1e962265846121d5ea6f53e814bc183a77e2052b50278a26e573579eb` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |

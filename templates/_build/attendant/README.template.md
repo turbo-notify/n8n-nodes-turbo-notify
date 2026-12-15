@@ -42,8 +42,8 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 
 1. Install the community node `@turbo-notify/n8n-nodes-turbo-notify` (tested with 1.5.17): Settings > Community Nodes > Install.
 2. In Turbo Notify connect your WhatsApp number and create an API key with `messages:send`, `messages:read` and `events:read`. Create a **Turbo Notify API** credential in n8n.
-3. Create a chat model credential (default OpenAI `gpt-4.1-mini`, an API account with billing). Any chat model that supports tool calling can replace the two model nodes. Another OpenAI compatible provider needs Use Responses API off.
-4. Import `workflow.json`. Select your credentials on every Turbo Notify node and on both model nodes.
+3. Create a chat model credential (default OpenAI `gpt-4.1-mini`, an API account with billing). Any chat model that supports tool calling can replace the four model nodes. Another OpenAI compatible provider needs Use Responses API off.
+4. Import `workflow.json`. Select your credentials on every Turbo Notify node and on the four model nodes.
 5. Click **Execute workflow** on `Run once: set up the tables`. It creates five Data Tables and four sample knowledge rows.
 6. Open the `knowledge` table (Data tables tab): delete the samples and write your own rows. Set `public` true on what a contact may be told.
 7. Open `Your settings` and replace `owner_phone`, `business_name` and `business_facts`. Every setting is explained on the canvas.

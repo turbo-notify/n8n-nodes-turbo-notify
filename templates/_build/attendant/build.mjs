@@ -498,7 +498,7 @@ const count = (name) => rows.filter((row) => row.outcome === name).length;
 const lines = ['Daily report (last 24 hours)', 'Answered by the assistant: ' + count('answered'), 'Handed to a person: ' + count('handed_off'), 'Blocked by the egress check: ' + count('blocked'), 'Fixed replies (limit, hours, files): ' + count('fixed'), 'Contacts who stopped: ' + count('stopped'), 'Chats a person took over: ' + count('takeover'), 'Commands: ' + count('command'), 'Sends that failed: ' + rows.filter((row) => row.failed === true).length];
 return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0, 10) } }];`,
 	}, [3.9, 10.4]);
-	wf.add('turboNotify', 'Send the daily report', sendText({ number: 'main', phone: expr(`$('Your settings').first().json.owner_phone`), text: expr('$json.text'), key: expr("'report-' + $json.day") }), [5.2, 10.4]);
+	wf.add('turboNotify', 'Send the daily report', sendText({ number: 'main', phone: expr(`$('Your settings').first().json.owner_phone`), text: expr('$json.text'), key: expr("'report-' + new Date().toISOString()") }), [5.2, 10.4]);
 	wf.connect('Every morning', 'Your settings');
 	wf.chain('Read the last outcomes', 'Count the last day', 'Send the daily report');
 	wf.add('dataTable', 'Forget old outcomes', dtDeleteOlder('outcomes', 'at', expr('new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString()')), [3.9, 8.4], { executeOnce: true, alwaysOutputData: true });

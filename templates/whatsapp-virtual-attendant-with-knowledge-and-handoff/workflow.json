@@ -3035,7 +3035,7 @@
 				"phoneNumber": "={{ $('Your settings').first().json.owner_phone }}",
 				"text": "={{ $json.text }}",
 				"options": {
-					"idempotencyKey": "={{ 'report-' + $json.day }}"
+					"idempotencyKey": "={{ 'report-' + new Date().toISOString() }}"
 				}
 			},
 			"id": "35f935cf-d0d3-4df7-8f66-5aaabddd80c6",

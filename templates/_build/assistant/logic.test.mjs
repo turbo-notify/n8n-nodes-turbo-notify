@@ -7,6 +7,7 @@ const logic = createRequire(import.meta.url)('./logic.cjs');
 const { decide, readWriter, sweep, confirmClock, validateDraft, egressPersonal, parseOwner, inNight, makeCode, effectiveAutonomy, firstContactsToday, DEPENDENCIES, CONSTANTS } = logic;
 
 const settings = { owner_phone: '+5511977770000', owner_name: 'Ana', autonomy: 'L1', utc_offset_hours: 0, night_from: '22:00', night_until: '07:00', max_open_errands: 5, max_first_contacts_per_day: 5, deadline_days: 7, nudge_after_hours: 24, max_nudges: 2, never_share: 'cpf, password, rg' };
+const settingsL2 = { ...settings, autonomy: 'L2' };
 const NOON = '2026-12-14T12:00:00Z';
 const NIGHT = '2026-12-14T23:30:00Z';
 const errand = (over = {}) => ({ code: 'K7M2', counterpart_phone: '+5511977770010', counterpart_name: 'Clinic', goal: 'Book a check up next week', may_share: '', language: 'en', status: 'contacting', prev_status: '', autonomy: 'L1', pending_text: '', pending_kind: '', held_night: false, intro_sent: false, nudges: 0, first_sent_at: '', last_activity_at: NOON, deadline_at: '2026-12-20T12:00:00Z', created_at: NOON, ...over });
@@ -77,9 +78,9 @@ test('egress for the owner: credentials, identity words, numbers, e-mails and li
 });
 
 test('sensitive cards are never autonomous', () => {
-	assert.equal(effectiveAutonomy(errand({ autonomy: 'L2' }), settings), 'L2');
-	assert.equal(effectiveAutonomy(errand({ autonomy: 'L2', may_share: 'my name' }), settings), 'L1');
-	assert.equal(effectiveAutonomy(errand({ autonomy: 'L2', goal: 'Pay the invoice of 300 reais' }), settings), 'L1');
+	assert.equal(effectiveAutonomy(errand({ autonomy: 'L2' }), settingsL2), 'L2');
+	assert.equal(effectiveAutonomy(errand({ autonomy: 'L2', may_share: 'my name' }), settingsL2), 'L1');
+	assert.equal(effectiveAutonomy(errand({ autonomy: 'L2', goal: 'Pay the invoice of 300 reais' }), settingsL2), 'L1');
 	assert.equal(effectiveAutonomy(errand({ autonomy: 'L0' }), settings), 'L0');
 });
 
@@ -181,12 +182,12 @@ test('the first message starts with the fixed intro line in the language of the 
 
 test('L2 sends inside the policy, but never at night, never on a sensitive card, never over the first contact limit', () => {
 	const l2 = errand({ autonomy: 'L2', first_sent_at: NOON });
-	const sent = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings, now: NOON, errands: [l2] });
+	const sent = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NOON, errands: [l2] });
 	assert.equal(sent.send_text, 'Tuesday works.');
 	assert.equal(sent.thread_entry.length, 2);
-	assert.equal(readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings, now: NIGHT, errands: [l2] }).errand_patch.held_night, true);
+	assert.equal(readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NIGHT, errands: [l2] }).errand_patch.held_night, true);
 	const sensitive = errand({ autonomy: 'L2', may_share: 'my name is Ana' });
-	assert.equal(readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: sensitive, state: {}, settings, now: NOON, errands: [sensitive] }).send_text, undefined);
+	assert.equal(readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: sensitive, state: {}, settings: settingsL2, now: NOON, errands: [sensitive] }).send_text, undefined);
 });
 
 test('wait, done, needs_owner, a blocked text, low confidence and garbage each end in the right place', () => {
@@ -272,7 +273,7 @@ test('review round 1: a waiting draft is not lost when the counterpart writes, a
 		assert.equal(x.errand_patch.status, 'needs_owner');
 		assert.match(x.owner_text, /did not write the first message/);
 	}
-	const nudgeFirst = readWriter({ out: { action: 'reply', text: 'Hello?', confidence: 0.9 }, work: work({ purpose: 'nudge' }), errand: errand({ first_sent_at: '', autonomy: 'L2' }), state: {}, settings, now: NOON, errands: Array.from({ length: 5 }, (_, i) => errand({ code: 'X' + i, first_sent_at: NOON })) });
+	const nudgeFirst = readWriter({ out: { action: 'reply', text: 'Hello?', confidence: 0.9 }, work: work({ purpose: 'nudge' }), errand: errand({ first_sent_at: '', autonomy: 'L2' }), state: {}, settings: settingsL2, now: NOON, errands: Array.from({ length: 5 }, (_, i) => errand({ code: 'X' + i, first_sent_at: NOON })) });
 	assert.match(nudgeFirst.owner_text, /limit of first contacts/, 'a nudge that would be the first contact counts as one');
 });
 
@@ -357,4 +358,11 @@ test('review round 4: held messages released together have distinct keys, and a 
 	assert.equal(keys.length, 2);
 	assert.equal(new Set(keys).size, 2, 'one owner key per errand');
 	assert.equal(inNight(NOON, { ...settings, night_from: '22:00 ', night_until: ' 07:00' }), false);
+});
+
+test('review round 5: lowering the autonomy setting tightens the errands already open', () => {
+	assert.equal(effectiveAutonomy({ autonomy: 'L2' }, { autonomy: 'L0' }), 'L0');
+	assert.equal(effectiveAutonomy({ autonomy: 'L2' }, { autonomy: 'L1' }), 'L1');
+	assert.equal(effectiveAutonomy({ autonomy: 'L1' }, { autonomy: 'L2' }), 'L1', 'raising the setting does not loosen an errand');
+	assert.equal(effectiveAutonomy({ autonomy: 'L2', goal: 'Pay the invoice' }, { autonomy: 'L2' }), 'L1');
 });
