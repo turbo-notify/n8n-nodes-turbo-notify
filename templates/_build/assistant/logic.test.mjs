@@ -528,3 +528,13 @@ test('security review round 8: a code before an amount with a suffix, and any me
 		assert.equal(out.action, 'effect');
 	}
 });
+
+test('security review round 9: money is found linearly, a currency word counts on its own, and a huge text is never scanned for long', () => {
+	for (const text of ['USD 5k', 'BRL 5mil', '5k usd', 'EUR 2m', 'it was two million', 'quinhentos reais', 'R$ 40', '200  \u20AC', 'about 5 mil', 'a 2bn deal']) assert.equal(sensitiveText(text), true, text);
+	for (const text of ['Tuesday at 10:30 works', 'the usdz file', 'room 12 arsenal', 'Bring 2 chairs']) assert.equal(sensitiveText(text), false, text);
+	// a hostile message made of digits and spaces: it must not take seconds
+	const started = Date.now();
+	for (const text of ['1'.repeat(7000), '1 '.repeat(3500), ('9' + ' '.repeat(40)).repeat(150), '1,'.repeat(3500)]) sensitiveText(text);
+	assert.ok(Date.now() - started < 500, 'linear on digits and spaces');
+	assert.equal(sensitiveText('x'.repeat(9000)), true, 'too long to be a chat message');
+});
