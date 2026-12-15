@@ -12,7 +12,7 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 - **The counterpart cannot give orders.** Their text is passed to the writer as data inside a fence. A deterministic check refuses any text holding a phone number, an e-mail, a link, a credential or tooling talk that you did not allow to share on that card, and turns it into a question to you.
 - **It talks to real people.** The first message carries one fixed line saying it is the personal assistant of you, writing on your behalf (`/intro off` removes it for the whole workspace). Use it only with people who would expect a message from you. Limits: 5 open errands, 5 first contacts a day, one open errand per person, a night window (default 22:00 to 07:00, your clock) in which nothing leaves.
 - **If you type to the person yourself, the errand pauses** until you send `/continuar <code>`.
-- **A failed send tells nobody until you set an Error workflow.** The run ends in an error and the message stays waiting on the errand, but only the Executions list shows it. Setup step 9 says how to be told.
+- **A failed send is told to you in your own chat, but a run error reaches nobody until you set an Error workflow.** The message stays waiting on the errand. If the note to your own chat fails too, only the Executions list shows it. Setup step 9 says how to be told.
 - **Privacy.** The text of the messages you write and of the people you contact goes to the model provider you choose. The Data Table rows (phones, goals, a short thread per errand) stay in your n8n and are removed 30 days after the errand's deadline. Read your provider's data terms. This is not legal advice.
 - **A model can be wrong.** Read the first cards and messages. Keep L1 until you trust it.
 - **Real ceilings of your plan.** Free: 2 distinct contacts per billing cycle. Lone Wolf: 100 distinct contacts and 1,800 messages per cycle, per number. See [Quota and usage](https://docs.turbonotify.com/en/usage/quota/).
@@ -23,7 +23,7 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 - **The errand is a state machine** (draft, approved, contacting, waiting, needs_owner, paused, done, canceled, expired, failed). An unknown status stops the run instead of passing unnoticed.
 - **Commands (pt and en):** `/ok CODE`, `/enviar CODE`, `/dizer CODE text` (your own words, still checked), `/cancelar CODE`, `/pausar`, `/continuar [CODE]`, `/intro on|off`, `/lista`, `/ajuda`.
 - **Two agents.** A proposer turns your request into one card (phone, goal, what may be shared) that code validates. A writer with no tool drafts one message and answers with a decision: reply, wait, done with a result, or needs you.
-- **A clock every 15 minutes** expires an errand at its deadline (default 7 days) and tells only you, drafts at most two nudges after a silence (they also wait for your `/enviar`), and releases a message held for the night.
+- **A clock every 15 minutes** expires an errand at its deadline (default 7 days) and tells only you, drafts at most two nudges after a silence (at L0 and L1 they also wait for your `/enviar`), and releases a message held for the night.
 - **A result note** arrives in your own chat when an errand is done.
 - **Optional (grey, off by default):** an MCP source for the proposer, read only (your calendar, your contacts, or the Turbo Notify MCP read tools).
 

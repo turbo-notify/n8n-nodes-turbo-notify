@@ -31,6 +31,8 @@ export default async function scenario(t) {
 		const injected = await t.mock.injectMessage(options);
 		const event = (await t.mock.events()).find((e) => e.id === injected.event_id);
 		assert.ok(event, `the mock holds the event ${injected.event_id}`);
+		// A real event carries a preview cropped to 50 characters: the workflow has to read the whole message.
+		event.data.preview = String(event.data.preview ?? '').slice(0, 50);
 		return { event, messageId: injected.message_id };
 	};
 	const runEvents = (...events) => t.run(TRIGGER, { pin: { [TRIGGER]: events } });
@@ -521,6 +523,25 @@ export default async function scenario(t) {
 		assert.equal(execution.status, 'error');
 		assert.match(execution.error?.message ?? '', /1 event\(s\) had a send that failed/);
 		assert.ok(toOwner(await sendsSince(mark)).length >= 1, 'the second event was still handled');
+	});
+
+	await t.step('a long message is read in full: a long /dizer reaches the counterpart whole, never cut at 50 characters', async () => {
+		const c = await newErrand({ counterpart_phone: '+5511977770095', counterpart_name: 'Lab', goal: 'Ask for the exam schedule' });
+		await approve(c, 'Could you tell me the exam schedule?');
+		await sendIt(c);
+		const long = 'Olá, confirmo a consulta de terça às 15h, pode ser com a Dra. Marta, e peço o resultado por escrito?';
+		assert.ok(long.length > 80);
+		const out = await turn(await ownerSays(`/dizer ${c} ${long}`), { models: 0 });
+		assert.equal(textsTo(out.sends, '+5511977770095'), [long], 'the whole text was sent');
+		await turn(await ownerSays(`/cancelar ${c}`), { models: 0 });
+	});
+
+	await t.step('night and offset settings that nobody can read stop the run with a plain message', async () => {
+		await configure({ night_from: '22h' });
+		const execution = await runEvents(await ownerSays('/ajuda'));
+		assert.equal(execution.status, 'error');
+		assert.match(execution.error?.message ?? '', /night_from must be HH:MM/);
+		await configure({ night_from: '22:00' });
 	});
 
 	// ---------------------------------------------------------------- canvas

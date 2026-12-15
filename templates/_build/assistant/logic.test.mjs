@@ -325,3 +325,27 @@ test('review round 2: never_share also catches plurals, and an unrelated allowed
 	assert.equal(check('my rg is here', 'my rg is public').ok, true, 'the card allowed it by whole word');
 	assert.equal(check('This is urgent, Sergio').ok, true);
 });
+
+test('review round 3: a cropped message is never acted on, /dizer carries the intro line, a typo keeps the night closed, the clock honours the daily first contact limit', () => {
+	const cropped = run('console', { preview: 'a'.repeat(50), cropped: true }, []);
+	assert.equal(cropped.action, 'effect');
+	assert.match(cropped.owner_text, /could not read the whole message/);
+	const contactCut = run('contact', { from_number: '5511977770010', preview: 'b'.repeat(50), cropped: true }, [errand()]);
+	assert.match(contactCut.owner_text, /could not read in full/);
+	assert.equal(contactCut.thread_entry, undefined, 'a cut text is not stored as what the counterpart said');
+	const say = run('console', { preview: '/dizer K7M2 Hello, I would like a table' }, [errand({ status: 'approved', first_sent_at: '' })]);
+	assert.match(say.send_text, /^Hello, I am the personal assistant of Ana/);
+	assert.match(say.send_text, /I would like a table$/);
+	const noIntro = decide({ e: ev({ preview: '/dizer K7M2 Hello there' }), role: 'console', errands: [errand({ status: 'approved', first_sent_at: '' })], state: { intro: false }, settings, now: NOON });
+	assert.equal(noIntro.send_text, 'Hello there');
+	assert.equal(inNight(NOON, { ...settings, night_from: '22h', night_until: '07:00' }), true);
+	assert.equal(inNight(NOON, { ...settings, night_from: '22:00', night_until: '22:00' }), false, 'from == until means no night window');
+	const held = (i) => errand({ code: 'H' + i + 'XX', held_night: true, pending_text: 'Hello ' + i, pending_kind: 'first', status: 'approved', first_sent_at: '' });
+	const limited = { ...settings, max_first_contacts_per_day: 1 };
+	const fresh = [held(1), held(2)];
+	const item = sweep({ errands: fresh, state: {}, settings: limited, now: NOON }).find((i) => i.code === 'H2XX');
+	assert.ok(item);
+	const after = [{ ...held(1), first_sent_at: NOON }, held(2)];
+	assert.equal(confirmClock({ ...item, now: NOON }, after[1], {}, { errands: after, settings: limited }), null, 'the first release counted');
+	assert.ok(confirmClock({ ...item, now: NOON }, fresh[1], {}, { errands: fresh, settings: { ...settings, max_first_contacts_per_day: 5 } }));
+});

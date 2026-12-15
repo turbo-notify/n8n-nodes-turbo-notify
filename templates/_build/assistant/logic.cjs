@@ -24,7 +24,9 @@ function inNight(now, settings) {
 	};
 	const from = minutes(settings.night_from, '22:00');
 	const until = minutes(settings.night_until, '07:00');
-	if (from === null || until === null || from === until) return false;
+	// A setting nobody can read keeps the night closed: nothing leaves on a typo.
+	if (from === null || until === null) return true;
+	if (from === until) return false;
 	const local = localClock(now, settings);
 	const at = local.getUTCHours() * 60 + local.getUTCMinutes();
 	return from < until ? at >= from && at < until : at >= from || at < until;
@@ -284,10 +286,14 @@ function decide(input) {
 	// file is never read as words to act on.
 	const readable = String(e.content_type || 'text') === 'text' ? String(e.preview || '') : String(e.transcript || '');
 
+	// The event preview is cropped to 50 characters. When the whole message could not be read, nothing acts on a cut text.
+	const cut = e.cropped === true && String(e.content_type || 'text') === 'text';
+
 	if (role === 'console') {
 		// The own chat is the connected number: a console event from any other number is not the owner.
 		const ownerDigits = digits(settings && settings.owner_phone);
 		if (!ownerDigits || digits(e.from_number) !== ownerDigits) return none('a message in the own chat of a number that is not owner_phone');
+		if (cut) return owner('I could not read the whole message, so I did nothing. Send it again.');
 		const text = readable.trim();
 		if (!text) return none('an empty message in the own chat');
 		const cmd = parseOwner(text);
@@ -325,7 +331,7 @@ function decide(input) {
 		}
 		if (cmd.command === 'send' || cmd.command === 'say') {
 			const level = effectiveAutonomy(errand, settings);
-			const text = cmd.command === 'say' ? cmd.rest.trim() : String(errand.pending_text || '');
+			let text = cmd.command === 'say' ? cmd.rest.trim() : String(errand.pending_text || '');
 			if (!text) return owner(cmd.command === 'say' ? 'Send /dizer ' + errand.code + ' followed by the text.' : 'Errand ' + errand.code + ' has no message waiting.');
 			if (!['approved', 'contacting', 'waiting', 'needs_owner'].includes(errand.status)) return owner('Errand ' + errand.code + ' is ' + errand.status + ', so nothing can be sent now.');
 			if (paused) return owner('The assistant is paused. Send /continuar first.');
@@ -333,6 +339,8 @@ function decide(input) {
 			const kind = cmd.command === 'say' ? (errand.first_sent_at ? 'reply' : 'first') : String(errand.pending_kind || 'reply');
 			const checked = egressPersonal({ text, errand, settings });
 			if (!checked.ok) return owner('I did not send it: ' + checked.reason + '.');
+			// A waiting first message already carries its intro line; the owner's own words get it here.
+			if (cmd.command === 'say' && kind === 'first' && !(state && state.intro === false)) text = introLine(errand.language, settings.owner_name) + '\n\n' + text;
 			if (!errand.first_sent_at && firstContactsToday(rows, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return owner('You reached the limit of first contacts for today. Send /enviar ' + errand.code + ' tomorrow.');
 			if (inNight(now, settings)) return patch({ pending_text: text, pending_kind: kind, held_night: true }, 'It is night. The message to ' + (errand.counterpart_name || errand.counterpart_phone) + ' is held until ' + (settings.night_until || '07:00') + '.');
 			return sendEffect(errand, text, kind, now, e.event_id, 'The message went to ' + (errand.counterpart_name || errand.counterpart_phone) + '.', settings);
@@ -352,6 +360,7 @@ function decide(input) {
 		const errand = rows.find((r) => digits(r.counterpart_phone) === phone && OPEN.includes(r.status) && r.status !== 'draft');
 		if (!errand) return none('a message from someone with no open errand');
 		assertStatus(errand.status);
+		if (cut) return { action: 'effect', code: errand.code, errand_patch: { last_activity_at: new Date(now).toISOString() }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' wrote a message on errand ' + errand.code + ' that I could not read in full. Look at it in the chat.', owner_key: 'owner-' + e.event_id };
 		const text = readable.trim();
 		const entry = { code: errand.code, who: 'counterpart', text: text.slice(0, 1500) };
 		const stamp = { last_activity_at: new Date(now).toISOString() };
@@ -471,12 +480,18 @@ function sweep(input) {
  * A clock item was decided from rows read at the start of the sweep. Before it acts, the errand and the state are read
  * again: an errand the owner canceled, paused or changed since is left alone. Returns the item, or null to skip it.
  */
-function confirmClock(item, errand, state) {
+function confirmClock(item, errand, state, context) {
 	if (!errand || !OPEN.includes(errand.status)) return null;
 	const patch = item.errand_patch || {};
 	if (patch.status === 'expired') return errand.deadline_at && new Date(errand.deadline_at).getTime() <= new Date(item.now).getTime() ? item : null;
 	if (state && state.paused === true) return null;
-	if (item.send_text !== undefined) return errand.held_night === true && errand.pending_text === item.send_text && ['approved', 'contacting', 'waiting', 'needs_owner'].includes(errand.status) ? item : null;
+	if (item.send_text !== undefined) {
+		if (!(errand.held_night === true && errand.pending_text === item.send_text && ['approved', 'contacting', 'waiting', 'needs_owner'].includes(errand.status))) return null;
+		// Releases of one sweep count each other: the rows are read again before every item.
+		const limit = Number((context && context.settings && context.settings.max_first_contacts_per_day)) || 5;
+		if (!errand.first_sent_at && context && firstContactsToday(context.errands || [], item.now, context.settings || {}) >= limit) return null;
+		return item;
+	}
 	if (item.purpose === 'nudge') return ACTIVE.includes(errand.status) && !errand.pending_text && Number(errand.nudges || 0) + 1 === Number((item.errand_patch || {}).nudges) ? item : null;
 	return null;
 }
@@ -485,10 +500,10 @@ function confirmClock(item, errand, state) {
 const DEPENDENCIES = {
 	localClock: [], inNight: ['localClock'], assertStatus: [], makeCode: [], parseOwner: [], sensitiveCard: [], effectiveAutonomy: ['sensitiveCard'],
 	firstContactsToday: ['localClock'], validateDraft: ['makeCode'], ownerCard: ['effectiveAutonomy'], egressPersonal: [], introLine: [],
-	sendEffect: [], decide: ['parseOwner', 'assertStatus', 'effectiveAutonomy', 'sensitiveCard', 'egressPersonal', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect'],
+	sendEffect: [], decide: ['parseOwner', 'assertStatus', 'effectiveAutonomy', 'sensitiveCard', 'egressPersonal', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect', 'introLine'],
 	readWriter: ['egressPersonal', 'introLine', 'effectiveAutonomy', 'sensitiveCard', 'firstContactsToday', 'localClock', 'inNight', 'sendEffect'],
 	sweep: ['assertStatus', 'inNight', 'localClock', 'firstContactsToday', 'sendEffect'],
-	confirmClock: [],
+	confirmClock: ['firstContactsToday', 'localClock'],
 };
 const CONSTANTS = { OPEN, ACTIVE, STATUSES };
 

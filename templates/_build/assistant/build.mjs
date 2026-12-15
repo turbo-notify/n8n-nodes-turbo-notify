@@ -81,7 +81,7 @@ Ask your assistant on WhatsApp to deal with a business or a person for you, and 
 1. You write a request in your own chat on WhatsApp, in plain words.
 2. An agent proposes a card: who, what you want, what it may share. Code checks it and saves a draft.
 3. You send /ok with the code. A writer with no tools drafts the first message.
-4. You send /enviar. Only then does it reach the other person. Every reply they write goes through the same loop.
+4. You send /enviar. Only then does it reach the other person (unless you chose autonomy L2 for replies). Every reply they write goes through the same loop.
 5. A clock expires old errands, nudges twice at most and holds messages for the night.
 
 ### Setup
@@ -113,6 +113,8 @@ const cfg = ${cfg};
 const problems = [];
 if (!/^\\+[1-9]\\d{7,14}$/.test(String(cfg.owner_phone || '').trim())) problems.push('owner_phone is not a real number yet (your own WhatsApp number, with + and the country code)');
 if (!String(cfg.owner_name || '').trim() || cfg.owner_name === ${JSON.stringify(SAMPLE_NAME)}) problems.push('owner_name is still the sample');
+for (const key of ['night_from', 'night_until']) if (!/^([01]?\\d|2[0-3]):[0-5]\\d$/.test(String(cfg[key] || '').trim())) problems.push(key + ' must be HH:MM');
+if (!(Number.isFinite(Number(cfg.utc_offset_hours)) && Number(cfg.utc_offset_hours) >= -12 && Number(cfg.utc_offset_hours) <= 14)) problems.push('utc_offset_hours must be a number from -12 to 14');
 if (!['L0', 'L1', 'L2'].includes(cfg.autonomy)) problems.push('autonomy must be L0, L1 or L2');
 if (problems.length > 0) throw new Error('Not ready to run errands: ' + problems.join('; ') + '. Fix Your settings, then the workflow runs.');
 return $input.all();
@@ -162,7 +164,7 @@ const errands = $('Read the errands for the item').all().map((row) => row.json).
 const row = $('Read the owner state for the item').first().json || {};
 const state = { paused: row.paused === true };
 const errand = errands.find((r) => r.code === item.code) || null;
-const kept = confirmClock(item, errand, state);
+const kept = confirmClock(item, errand, state, { errands, settings: ${cfg} });
 return [{ json: kept ? { ...kept, errand, state, all_errands: errands } : { action: 'none', kind: 'clock', why: 'the errand changed since the sweep' } }];`),
 	}, [13, -1.2]);
 	wf.add('if', 'Is it a clock item?', ifTrue(expr('$json.kind === "clock"')), [9.1, 0.7]);
@@ -178,13 +180,18 @@ return { json: { ...n, ...classify(n, ${cfg}) } };`),
 	wf.add('switch', 'Route by role', switchOnString(expr('["console", "contact", "takeover"].includes($json.role) ? "message" : "ignore"'), [['message', 'Owner, counterpart or takeover']], { fallback: 'Ignore' }), [15.6, 1.4]);
 
 	/* ---------------------------------------------------------------- decide */
+	wf.add('turboNotify', 'Read the whole message', { resource: 'message', operation: 'get', number: numberRef(expr(`${event}.number_id`)), messageId: expr(`${event}.message_id`), simplify: true }, [16.9, -0.2], { onError: 'continueRegularOutput' });
 	wf.add('dataTable', 'Read the errands', dtGet('errands', [], { limit: 0 }), [16.9, 1.4], { alwaysOutputData: true });
 	wf.add('dataTable', 'Read the owner state', dtGet('owner_state', [['key', 'main']]), [18.2, 1.4], { executeOnce: true, alwaysOutputData: true });
 	wf.add('code', 'Decide what to do', {
 		mode: 'runOnceForEachItem',
 		jsCode: code(['decide'], `// The brain of the hub. One event and the stored state give ONE action; the text of a counterpart is data only.
 const settings = ${cfg};
-const e = ${event};
+const full = $('Read the whole message').first().json || {};
+const whole = full.error ? '' : String(full.text || '');
+const base = ${event};
+// The preview of an event is cropped to 50 characters: the whole message was read, and a cut text is never acted on.
+const e = { ...base, preview: whole || base.preview, cropped: !whole && String(base.preview || '').length >= 48 };
 const errands = $('Read the errands').all().map((item) => item.json).filter((row) => row && row.code);
 const row = $('Read the owner state').first().json || {};
 const state = { paused: row.paused === true, intro: row.intro === false ? false : true };
@@ -352,9 +359,9 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.connect('Is it a repeat?', 'Loop over events', { output: 0 });
 	wf.connect('Is it a repeat?', 'Remember the event', { output: 1 });
 	wf.chain('Remember the event', 'Classify the event', 'Route by role');
-	wf.connect('Route by role', 'Read the errands', { output: 0 });
+	wf.connect('Route by role', 'Read the whole message', { output: 0 });
 	wf.connect('Route by role', 'Loop over events', { output: 1 });
-	wf.chain('Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action');
+	wf.chain('Read the whole message', 'Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action');
 	wf.connect('Route the action', 'Propose the errand', { output: 0 });
 	wf.connect('Route the action', 'Write the message', { output: 1 });
 	wf.connect('Route the action', 'Apply the effect', { output: 2 });
@@ -384,7 +391,7 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.section('1. Intake and readiness', ['Two triggers feed one normalizer. The run stops, naming each setting, while the samples remain.'], ['WhatsApp message (instant)', 'Poll new WhatsApp messages', 'Normalize the event', 'Your settings', 'Check the settings', 'Is it the clock?', 'Hand over the events'], { titleSpace: 300 });
 	wf.section('Clock, every 15 minutes', ['Expires old errands, drafts at most two nudges, releases messages held for the night.'], ['Every 15 minutes', 'Read the errands for the clock', 'Read the owner state for the clock', 'Run the clock']);
 	wf.section('2. Each event once', ['One item at a time. A repeated event id is dropped, then the event is classified from structured fields, never from the text.'], ['Fail the run if a send failed', 'Loop over events', 'Is it a clock item?', 'Read the errands for the item', 'Read the owner state for the item', 'Confirm the clock item', 'Was this event handled before?', 'Is it a repeat?', 'Remember the event', 'Classify the event', 'Route by role']);
-	wf.section('3. Decide', ['Code reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.'], ['Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action']);
+	wf.section('3. Decide', ['Code reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.'], ['Read the whole message', 'Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action']);
 	wf.section('4. Propose an errand', ['Your request becomes a card. An agent proposes, code checks the limits and saves a draft.'], ['Propose the errand', 'Proposal model', 'Card format', 'Other sources (MCP, read only)', 'Read the errands after the proposal', 'Read the owner state after the proposal', 'Make the card']);
 	wf.section('5. Write a message', ['A writer with no tools drafts the message. Egress, autonomy and night checks run in code.'], ['Write the message', 'Writer model', 'Message format', 'Read the errands after the draft', 'Read the owner state after the draft', 'Read the writer']);
 	wf.section('6. Send', ['The only place a message reaches someone else. A failed send stays waiting on the errand.'], ['Apply the effect', 'Message for the counterpart?', 'Send to the counterpart', 'Settle the result'], { titleSpace: 300 });
@@ -393,7 +400,7 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.section('Setup, run once', ['Creates the three tables. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the errands table', 'Create the owner_state table']);
 	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and errands 30 days after their deadline.'], ['Every night', 'Forget old event ids', 'Forget old errands']);
 	wf.warning('WhatsApp message (instant)', '## Instant trigger\n\nOff by default. It takes the one webhook address of your organization and needs Lone Wolf or higher. The polling trigger works on every plan.', { dx: 0 });
-	wf.warning('Send to the counterpart', '## Only send node to others\n\nNothing reaches a counterpart before you typed /enviar or /dizer in your own chat.', { dx: 0 });
+	wf.warning('Send to the counterpart', '## Only send node to others\n\nAt L0 and L1 nothing reaches a counterpart before you typed /enviar or /dizer in your own chat. At L2 replies and nudges inside the card leave on their own.', { dx: 0 });
 	wf.overview(OVERVIEW);
 	return wf;
 }

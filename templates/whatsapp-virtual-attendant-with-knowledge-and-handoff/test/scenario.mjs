@@ -39,6 +39,8 @@ export default async function scenario(t) {
 		const injected = await t.mock.injectMessage(options);
 		const event = (await t.mock.events()).find((e) => e.id === injected.event_id);
 		assert.ok(event, `the mock holds the event ${injected.event_id}`);
+		// A real event carries a preview cropped to 50 characters: the workflow has to read the whole message.
+		event.data.preview = String(event.data.preview ?? '').slice(0, 50);
 		return { event, messageId: injected.message_id };
 	};
 	const runEvents = (...events) => t.run(TRIGGER, { pin: { [TRIGGER]: events } });

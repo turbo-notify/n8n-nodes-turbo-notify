@@ -217,7 +217,8 @@ const now = new Date();
 // Only a text message has text of its own. A voice note is read through its transcript; an image, a file or a sticker
 // is not read at all, and the contact gets the fixed unsupported reply.
 const isText = e.content_type === 'text' || e.content_type === '';
-const readFailed = isText && !!message.error && !e.preview;
+// The preview of an event is cropped to 50 characters: when the whole message could not be read, a cut text is never answered.
+const readFailed = isText && !!message.error && (!e.preview || String(e.preview).length >= 48);
 const text = String(isText ? ((message.error ? '' : message.text) || e.preview || '') : (e.transcript || '')).trim();
 const turn = gate({ text, contact: contact.phone ? contact : null, settings, now, globalPaused: paused.paused === true, readFailed, noText: !text });
 const lines = $('Read the recent thread').all().map((item) => item.json).filter((row) => row && row.phone && row.at)
@@ -330,9 +331,11 @@ return { json: { ...d, decision: action, answer: text, reason: reason || d.reaso
 const e = ${event};
 const message = $('Read the whole message').item.json;
 const text = String((message.error ? '' : message.text) || e.preview || '');
-const c = parseCommand(text);
+const cut = !!message.error && String(e.preview || '').length >= 48;
+const c = cut ? { command: 'none' } : parseCommand(text);
 const rows = $('Read the knowledge rows').all().map((item) => item.json).filter((row) => row && row.title);
 const out = { ...e, command: c.command, target: c.target || '', rest: c.rest || '', control: false, knowledge: false, row_title: '', row_text: '', row_public: false, reply: '', row_phone: '', row_paused: false, row_hold_until: new Date(0).toISOString(), row_guidance: '' };
+if (cut) return { json: { ...out, reply: 'I could not read the whole message, so I did nothing. Send it again.' } };
 if (c.command === 'none') return { json: out };
 const here = e.phone;
 if (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = true; out.row_hold_until = new Date(0).toISOString(); out.reply = c.target ? 'Paused for ' + c.target + '. Send /ativar ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /ativar to start again.'; }
