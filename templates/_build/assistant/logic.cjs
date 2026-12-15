@@ -106,7 +106,7 @@ function foldText(value) {
 
 /** True when a text carries money, a document or a secret, in English or Portuguese. A letter next to a word ends it, a digit does not. */
 function sensitiveText(text) {
-	return /(?<!\p{L})(?:pay(?:ments?|ing)?|paid|pago|pix|dollars?|euros?|d[oó]lares?|transferir|depositar|signatures?|signed|assinatura|invoices?|boletos?|transfers?|transfer[eê]ncias?|refunds?|deposits?|dep[oó]sitos?|sinal|contracts?|sign(?:ing)?|passwords?|senhas?|cpf|rg|passports?|iban|card number|credit card|cart[aã]o|bank account|conta banc[aá]ria|pagar|pagamentos?|faturas?|contratos?|assinar|reembolsos?|\d[\d.,]*\s*(?:reais|usd|eur|brl|gbp|cad|aud|mxn|ars|pounds?|libras?)|(?:reais|usd|eur|brl|gbp|cad|aud|mxn|ars|pounds?|libras?)\s*\d)(?!\p{L})|\p{Sc}\s*\d|\d[\d.,]*\s*\p{Sc}/iu.test(foldText(text));
+	return /(?<!\p{L})(?:pay(?:ments?|ing)?|paid|pago|pix|dollars?|euros?|d[oó]lares?|transferir|depositar|signatures?|signed|assinatura|invoices?|boletos?|transfers?|transfer[eê]ncias?|refunds?|deposits?|dep[oó]sitos?|sinal|contracts?|sign(?:ing)?|passwords?|senhas?|cpf|rg|passports?|iban|card number|credit card|cart[aã]o|bank account|conta banc[aá]ria|pagar|pagamentos?|faturas?|contratos?|assinar|reembolsos?|\d[\d.,]*\s*(?:k|m|mil|mi)?\s*(?:reais|usd|eur|brl|gbp|cad|aud|mxn|ars|pounds?|libras?))(?!\p{L})|(?<!\p{L})(?:reais|usd|eur|brl|gbp|cad|aud|mxn|ars|pounds?|libras?)\s*\d|\p{Sc}\s*\d|\d[\d.,]*\s*\p{Sc}/iu.test(foldText(text));
 }
 
 /** True when the card carries money, a document, a secret or anything to share: such an errand is never autonomous. */
@@ -383,13 +383,13 @@ function decide(input) {
 		if (cut) return { action: 'effect', code: errand.code, errand_patch: { last_activity_at: new Date(now).toISOString(), ...unhold, ...(errand.autonomy === 'L2' ? { autonomy: 'L1' } : {}) }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' wrote a message on errand ' + errand.code + ' that I could not read in full. Look at it in the chat.', owner_key: 'owner-' + e.event_id };
 		const text = readable.trim();
 		// A message nobody read (a picture, a voice note, a file without text) may hold anything: an L2 errand drops to L1 for good.
-		const unread = String(e.content_type || 'text') !== 'text' && !text;
-		const entry = { code: errand.code, who: 'counterpart', text: text.slice(0, 1500) || (unread ? '(a ' + e.content_type + ' message)' : '') };
+		const unread = !text;
+		const entry = { code: errand.code, who: 'counterpart', text: text.slice(0, 1500) || '(a ' + (e.content_type || 'unreadable') + ' message)' };
 		// The thread keeps only its last 3000 characters, so a sensitive message is remembered on the errand itself: from now on it is at most L1.
 		const stamp = { last_activity_at: new Date(now).toISOString(), ...unhold, ...(errand.autonomy === 'L2' && (unread || sensitiveText(text)) ? { autonomy: 'L1' } : {}) };
 		if (['paused', 'needs_owner', 'approved'].includes(errand.status) || paused) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: errand.status === 'paused' ? '' : 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ': ' + text.slice(0, 300) + unholdNote, owner_key: 'owner-' + e.event_id };
 		if (errand.pending_text) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ' while a message waits: ' + (text.slice(0, 300) || '(a ' + (e.content_type || 'non-text') + ' message)') + unholdNote + '\n/enviar ' + errand.code + ' sends the waiting message, /dizer ' + errand.code + ' text replaces it, /cancelar ' + errand.code + ' drops the errand.', owner_key: 'owner-' + e.event_id };
-		if (e.content_type && e.content_type !== 'text' && !text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, status: 'needs_owner' }, thread_entry: { ...entry, text: '(a ' + e.content_type + ' message)' }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' sent a ' + e.content_type + ' on errand ' + errand.code + '. I read only text. Look at it in the chat and answer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.', owner_key: 'owner-' + e.event_id };
+		if (!text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, status: 'needs_owner' }, thread_entry: { ...entry, text: '(a ' + e.content_type + ' message)' }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' sent a ' + e.content_type + ' on errand ' + errand.code + '. I read only text. Look at it in the chat and answer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.', owner_key: 'owner-' + e.event_id };
 		return { action: 'write', purpose: 'reply', code: errand.code, incoming: text, errand_patch: stamp, thread_entry: entry, owner_key: 'owner-' + e.event_id };
 	}
 	return none('a role with no rule');

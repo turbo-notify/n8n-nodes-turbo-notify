@@ -516,3 +516,15 @@ test('security review round 7: an unread message and a code before the amount fa
 	const l1 = errand({ autonomy: 'L1', status: 'waiting', first_sent_at: NOON });
 	assert.equal(run([l1]).errand_patch.autonomy, undefined, 'nothing to lower');
 });
+
+test('security review round 8: a code before an amount with a suffix, and any message with no text, fail closed', () => {
+	for (const text of ['USD 5k', 'BRL 5mil', '5k usd', 'EUR 2m', 'we owe USD5', '5 mil reais']) assert.equal(sensitiveText(text), true, text);
+	assert.equal(sensitiveText('the mix at 10:30 and a kilo of arsenal'), false);
+	const l2 = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON });
+	for (const type of ['', 'text', 'sticker']) {
+		const out = decide({ e: ev({ preview: '', content_type: type, from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [l2], state: {}, settings: settingsL2, now: NOON });
+		assert.equal(out.errand_patch.autonomy, 'L1', 'content type "' + type + '" with no text');
+		assert.equal(out.errand_patch.status, 'needs_owner', 'it goes to you, the model is not asked');
+		assert.equal(out.action, 'effect');
+	}
+});
