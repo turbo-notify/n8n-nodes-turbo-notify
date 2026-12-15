@@ -480,3 +480,22 @@ test('security review round 5: the lowering to L1 survives a writer answer that 
 	const l1 = errand({ autonomy: 'L1', status: 'waiting', first_sent_at: NOON });
 	assert.equal(readWriter({ ...out, errand: l1, state: { paused: true }, errands: [l1] }).errand_patch.autonomy, undefined, 'nothing to lower');
 });
+
+test('security review round 6: a cut message, a paused or approved errand and a currency sign after the amount all fail closed', () => {
+	for (const text of ['200€', 'It is 200 €', 'about 200$', 'only 50£', 'a total of 30 gbp', 'R$ 40']) assert.equal(sensitiveText(text), true, text);
+	assert.equal(sensitiveText('Tuesday at 10:30 works'), false);
+	const l2 = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON });
+	const cut = decide({ e: ev({ preview: 'We need the deposit of two hundred and f', cropped: true, from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [l2], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(cut.errand_patch.autonomy, 'L1', 'the unread part may be sensitive');
+	const l1 = errand({ autonomy: 'L1', status: 'waiting', first_sent_at: NOON });
+	assert.equal(decide({ e: ev({ preview: 'cut here and more', cropped: true, from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [l1], state: {}, settings: settingsL2, now: NOON }).errand_patch.autonomy, undefined);
+	const hold = { held_night: true, held_approved: false, pending_text: 'Tuesday works.', pending_kind: 'reply', first_sent_at: NOON };
+	const msg = ev({ preview: 'Thanks', from_number: '5511977770010', to_number: '5511977770000' });
+	const approvedStatus = decide({ e: msg, role: 'contact', errands: [errand({ ...hold, autonomy: 'L2', status: 'approved' })], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(approvedStatus.errand_patch.held_night, false, 'an errand waiting for the owner');
+	assert.match(approvedStatus.owner_text, /no longer goes out on its own/);
+	const pausedState = decide({ e: msg, role: 'contact', errands: [errand({ ...hold, autonomy: 'L2', status: 'waiting' })], state: { paused: true }, settings: settingsL2, now: NOON });
+	assert.equal(pausedState.errand_patch.held_night, false, 'the assistant is paused');
+	const cutHeld = decide({ e: ev({ preview: 'cut here and more', cropped: true, from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [errand({ ...hold, autonomy: 'L2', status: 'waiting' })], state: {}, settings: settingsL2, now: NOON });
+	assert.equal(cutHeld.errand_patch.held_night, false, 'a cut message too');
+});

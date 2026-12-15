@@ -62,7 +62,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `a3cafe2ed30871a8ccba810d0bd0544d1a676c650c2cf669a22776064df4e6e3` |
+| `workflow.json` | SHA-256 `33d85822886b4d6262d7fb1b222f491e23e415c140e61eb101987351ad7a9f37` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |
