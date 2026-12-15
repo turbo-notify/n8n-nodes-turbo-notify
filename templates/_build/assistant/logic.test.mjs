@@ -499,3 +499,20 @@ test('security review round 6: a cut message, a paused or approved errand and a 
 	const cutHeld = decide({ e: ev({ preview: 'cut here and more', cropped: true, from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [errand({ ...hold, autonomy: 'L2', status: 'waiting' })], state: {}, settings: settingsL2, now: NOON });
 	assert.equal(cutHeld.errand_patch.held_night, false, 'a cut message too');
 });
+
+test('security review round 7: an unread message and a code before the amount fail closed', () => {
+	for (const text of ['USD 200', 'EUR 1,500', 'GBP50', '200  usd', '1.500,00 reais', '$  40']) assert.equal(sensitiveText(text), true, text);
+	for (const text of ['Tuesday at 10:30', 'the usdz file', 'room 12 arsenal']) assert.equal(sensitiveText(text), false, text);
+	const l2 = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON });
+	const media = (over = {}) => ev({ preview: '', content_type: 'image', from_number: '5511977770010', to_number: '5511977770000', ...over });
+	const run = (errands, state = {}) => decide({ e: media(), role: 'contact', errands, state, settings: settingsL2, now: NOON });
+	const active = run([l2]);
+	assert.equal(active.errand_patch.autonomy, 'L1', 'media while the errand is active');
+	assert.equal(run([l2], { paused: true }).errand_patch.autonomy, 'L1', 'while the assistant is paused');
+	const waiting = errand({ ...l2, pending_text: 'A message waits' });
+	assert.equal(run([waiting]).errand_patch.autonomy, 'L1', 'while a message is pending');
+	assert.equal(run([{ ...l2, status: 'needs_owner' }]).errand_patch.autonomy, 'L1', 'while it waits for you');
+	assert.match(run([waiting]).thread_entry.text, /image message/, 'a placeholder in the thread');
+	const l1 = errand({ autonomy: 'L1', status: 'waiting', first_sent_at: NOON });
+	assert.equal(run([l1]).errand_patch.autonomy, undefined, 'nothing to lower');
+});
