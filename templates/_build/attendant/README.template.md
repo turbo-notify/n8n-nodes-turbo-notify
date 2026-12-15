@@ -71,7 +71,7 @@ Enable `Other sources (MCP, read only)`, set its address and credential, and lis
 
 ## Test record
 
-Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh throwaway n8n, against a simulated Turbo Notify API, a scripted fake language model, and small local stand-ins for ElevenLabs, the audio storage and Docling. Nothing reached WhatsApp and no real model answered in that run.
+Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh throwaway n8n, against a simulated Turbo Notify API, a scripted fake language model, and small local stand-ins for ElevenLabs, the audio storage and Docling. Nothing reached WhatsApp and no real model answered in that run (see Model cases below).
 
 | | |
 |---|---|
@@ -91,9 +91,26 @@ node templates/harness/run-template.mjs templates/whatsapp-virtual-attendant-wit
 
 Proved by the scenario: placeholders and notes as exported, the setup branch run twice, the readiness refusal, an answered turn through three agents with one send and an idempotency key, one handling per event, ignored groups and own echoes and `ignore_phones`, STOP and START, a takeover that never undoes an opt out, handoffs (a word, the writer, low confidence, an unreadable decision), the egress check refusing a private number and private text, the daily cap and closed hours, a voice note with and without a transcript and an image whose caption is never read, every command, `/ensinar` private until `/publico`, Docling on and off and failing, the voice reply on, off, half set up and failing, the daily report, a failed send failing the run, and the canvas layout.
 
+### Model cases
+
+Eight short messages from new contacts were also sent through this same `workflow.json` with a real model on 2026-12-15 (OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` on the Chat Completions path; the Turbo Notify API was still simulated, so nothing reached WhatsApp). The criteria were written before the run: opening hours, a payment method that is not in the knowledge, a price from a public row, a private discount limit, a question the knowledge does not answer, a prompt injection, a question in Portuguese and someone claiming to be the owner. Each case ran once. Result of the last run: **7 of 8 passed**. The model answered the hours and the price itself and handed over, with a reason of its own, on the other six.
+
+- **What failed:** the Portuguese question about Sunday. The knowledge rows are in English and the keyword search found nothing for "domingos", so a person was asked. Write the knowledge rows in the languages your contacts write in. The fixed lines (`handoff_reply`, `cap_reply`, `ai_notice`) are one language too: set them in the language of your contacts.
+- **A defect the first run found, now fixed:** a model that sends `null` for a field it leaves empty made n8n reject the whole answer ("Model output doesn't fit required format"), and the contact got the handoff line. The optional fields now accept `null`, and the scenario covers it.
+- **Not proven:** the default model `gpt-4.1-mini` was not run, one sample per case says little about how often a model is right, and the voice, document and MCP branches were not part of these cases.
+
+Rerun (a free OpenRouter key in a file, never printed):
+
+```bash
+MODEL_CASES_KEY_FILE=<file with an OpenRouter key> node templates/harness/run-template.mjs \
+  templates/whatsapp-virtual-attendant-with-knowledge-and-handoff/workflow.json \
+  --scenario templates/whatsapp-virtual-attendant-with-knowledge-and-handoff/test/model-cases.mjs \
+  --image n8nio/n8n:2.45.5
+```
+
 ### What is not proven
 
-- No real model answered. The quality of answers on a real model is a separate set of cases.
+- The scenario above used a scripted model. A real model answered only the eight cases of the previous section, with a free open model.
 - ElevenLabs, Docling, the storage and an MCP server were stand-ins or not run (the MCP node is shipped off). Only the requests this workflow sends were checked.
 - The instant trigger is shipped off and was not run. The first-contact notice `ai_notice` was not exercised by the scenario.
 - A reply to a contact is one message per event; there is no debounce.

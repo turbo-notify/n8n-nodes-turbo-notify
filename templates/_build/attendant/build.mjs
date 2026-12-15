@@ -272,7 +272,7 @@ return { json: { ...e, route: turn.action, reply: turn.reply || '', reason: turn
 		},
 	}, [28.6, 2.6], { onError: 'continueRegularOutput' });
 	model('Writer model', [28.6, 3.8]);
-	wf.add('outputParserStructured', 'Decision format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'handoff'] }, text: { type: 'string' }, language: { type: 'string' }, confidence: { type: 'number' }, reason: { type: 'string' } }, required: ['action', 'text', 'confidence'] }) }, [29.9, 3.8]);
+	wf.add('outputParserStructured', 'Decision format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'handoff'] }, text: { type: ['string', 'null'] }, language: { type: ['string', 'null'] }, confidence: { type: ['number', 'null'] }, reason: { type: ['string', 'null'] } }, required: ['action'] }) }, [29.9, 3.8]);
 	// The model takes seconds: consent and silence are read again AFTER it answered, and a turn that is no longer allowed is dropped.
 	wf.add('dataTable', 'Read the contact again', dtGet('contacts', [['phone', expr(`${decide}.phone`)]]), [31.2, 0.2], { executeOnce: true, alwaysOutputData: true });
 	wf.add('dataTable', 'Read the global pause again', dtGet('contacts', [['phone', '*']]), [32.5, 0.2], { executeOnce: true, alwaysOutputData: true });

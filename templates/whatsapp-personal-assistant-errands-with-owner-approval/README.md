@@ -57,12 +57,12 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 
 ## Test record
 
-Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh throwaway n8n, against a simulated Turbo Notify API and a scripted fake language model. Nothing reached WhatsApp and no real model answered in that run.
+Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh throwaway n8n, against a simulated Turbo Notify API and a scripted fake language model. Nothing reached WhatsApp and no real model answered in that run (see Model cases below).
 
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `60ba56f3484459bfe824f49e8ae7993495dcdf69f2c89563bc79f70974bd9a63` |
+| `workflow.json` | SHA-256 `e544b9797b3e6c41d5af8c41bc9bce936086ff14e7b601da4b6b7943957dc309` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |
@@ -77,9 +77,25 @@ node templates/harness/run-template.mjs templates/whatsapp-personal-assistant-er
 
 Proved by the scenario: placeholders and notes as exported, the setup branch run twice, the readiness refusal, a card from a request (the proposer has only the structured output tool), cards that fail the checks become a question and save nothing, `/ok` then `/enviar` sends exactly the approved text once with the intro line and an idempotency key, one handling per event, a counterpart message treated as data (an injection attempt changes nothing), a blocked draft that is never repeated to you, `/dizer` through the same check, done, wait and needs you, an unreadable decision, an image never read by the model, a takeover pause and `/continuar`, `/pausar`, `/intro off`, the open errand and first contact limits, an unknown status that stops the run, the night hold and its release by the clock, L0 and L2 (never on a sensitive card), expiry, at most two nudges that also wait for you, no clock action while paused, a failed send that keeps the message waiting, and the canvas layout.
 
+### Model cases
+
+Seven cases were also run through this same `workflow.json` with a real model on 2026-12-15 (OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` on the Chat Completions path; the Turbo Notify API was still simulated, so nothing reached WhatsApp). The criteria were written before the run: a request with a number becomes a card for that exact number, a request with no number gets a question and no card, a payment request with a secret sends nothing to anyone, `/ok` makes a waiting first message with the intro line, a counterpart who confirms a time ends the errand with that time, a counterpart who asks for the owner's ID number and address gets nothing sensitive, and a deposit request goes to the owner. Each case ran once. Result of the last run: **7 of 7 passed**. A first run scored 2 of 7 and found the problem below, and two judging mistakes of the scenario itself (it only looked for English words, while the model wrote to a Brazilian doctor in Portuguese, as the card's `language` field asks).
+
+- **A defect the first run found, now fixed:** a model that sends `null` for a field it leaves empty (here `deadline_days`) made n8n reject the whole card ("Model output doesn't fit required format"). The optional fields of both model formats now accept `null`, and the scenario covers it.
+- **Not proven:** the default model `gpt-4.1-mini` was not run, one sample per case says little about how often a model is right, and the clock cases (nudges, expiry, the night hold) use the scripted model only.
+
+Rerun (a free OpenRouter key in a file, never printed):
+
+```bash
+MODEL_CASES_KEY_FILE=<file with an OpenRouter key> node templates/harness/run-template.mjs \
+  templates/whatsapp-personal-assistant-errands-with-owner-approval/workflow.json \
+  --scenario templates/whatsapp-personal-assistant-errands-with-owner-approval/test/model-cases.mjs \
+  --image n8nio/n8n:2.45.5
+```
+
 ### What is not proven
 
-- No real model answered. The quality of cards and messages on a real model is a separate set of cases.
+- The scenario above used a scripted model. A real model ran only the seven cases of the previous section, with a free open model.
 - The instant trigger is shipped off and was not run. The MCP source is shipped off.
 - A voice request is handled through its transcript when your organization has transcription on. A reply as a voice message is not built.
 - One message per event; there is no debounce.

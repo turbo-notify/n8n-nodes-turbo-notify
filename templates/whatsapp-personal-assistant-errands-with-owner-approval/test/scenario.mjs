@@ -141,6 +141,17 @@ export default async function scenario(t) {
 		void mark;
 	});
 
+	await t.step('real models send null for a field they leave empty: an empty optional field never rejects the card or the draft', async () => {
+		const phone = '+5511977770031';
+		const code = await newErrand({ counterpart_phone: phone, counterpart_name: null, language: null, deadline_days: null, clarify: null, may_share: null }, 'Ask the pharmacy for the price of a medicine');
+		const row = await errand(code);
+		assert.subset(row, { status: 'draft', counterpart_phone: phone });
+		const out = await approve(code, 'Hello, what is the price of this medicine?', { language: null, reason: null, result: null });
+		assert.equal((await errand(code)).pending_text.endsWith('what is the price of this medicine?'), true, 'the draft waits with nulls in the optional fields');
+		assert.equal(out.sends.filter((s) => s.number === phone).length, 0, 'nothing reached the pharmacy');
+		await turn(await ownerSays(`/cancelar ${code}`), { models: 0 });
+	});
+
 	await t.step('a card that fails the checks becomes a question, and no row is saved', async () => {
 		const rows = (await t.tables.rows('errands')).length;
 		const ask = async (card2) => {

@@ -1507,7 +1507,7 @@
 		{
 			"parameters": {
 				"schemaType": "manual",
-				"inputSchema": "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"reply\",\"handoff\"]},\"text\":{\"type\":\"string\"},\"language\":{\"type\":\"string\"},\"confidence\":{\"type\":\"number\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"action\",\"text\",\"confidence\"]}"
+				"inputSchema": "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"reply\",\"handoff\"]},\"text\":{\"type\":[\"string\",\"null\"]},\"language\":{\"type\":[\"string\",\"null\"]},\"confidence\":{\"type\":[\"number\",\"null\"]},\"reason\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"action\"]}"
 			},
 			"id": "050eb315-fb0b-4b83-80d1-8ab0eaf241b3",
 			"name": "Decision format",

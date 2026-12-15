@@ -6,6 +6,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Workflow, expr, dtCreate, dtGet, dtUpsert, dtDeleteOlder, ifTrue, numberRef, sendText, setFields, switchOnString, codeSource } from '../lib/builder.mjs';
 
+// Real models send null for a field they leave empty: an optional field accepts it, so one empty field never rejects a whole answer.
+const OPTIONAL_STRING = { type: ['string', 'null'] };
+
 const require = createRequire(import.meta.url);
 const logic = require('./logic.cjs');
 const base = require('../attendant/logic.cjs');
@@ -213,7 +216,7 @@ return { json: { ...out, owner_key: out.owner_key || ('owner-' + e.event_id), ev
 		},
 	}, [22.1, -2.2], { onError: 'continueRegularOutput' });
 	model('Proposal model', [22.1, -0.8]);
-	wf.add('outputParserStructured', 'Card format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { counterpart_phone: { type: 'string' }, counterpart_name: { type: 'string' }, goal: { type: 'string' }, may_share: { type: 'array', items: { type: 'string' } }, language: { type: 'string' }, deadline_days: { type: 'number' }, clarify: { type: 'string' } }, required: ['goal'] }) }, [23.4, -0.8]);
+	wf.add('outputParserStructured', 'Card format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { counterpart_phone: OPTIONAL_STRING, counterpart_name: OPTIONAL_STRING, goal: { type: 'string' }, may_share: { type: ['array', 'null'], items: { type: 'string' } }, language: OPTIONAL_STRING, deadline_days: { type: ['number', 'null'] }, clarify: OPTIONAL_STRING }, required: ['goal'] }) }, [23.4, -0.8]);
 	wf.add('mcpClientTool', 'Other sources (MCP, read only)', { endpointUrl: 'https://example.com/mcp', authentication: 'none', include: 'selected', includeTools: [], options: {} }, [24.7, -0.8], { disabled: true });
 	// The model takes seconds: the limits are checked against the errands and the state read AFTER it answered.
 	wf.add('dataTable', 'Read the errands after the proposal', dtGet('errands', [], { limit: 0 }), [24.7, -2.2], { alwaysOutputData: true });
@@ -246,7 +249,7 @@ return { json: { ...common, new_errand: checked.errand, owner_text: ownerCard(ch
 		},
 	}, [22.1, 3.4], { onError: 'continueRegularOutput' });
 	model('Writer model', [22.1, 4.8]);
-	wf.add('outputParserStructured', 'Message format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'wait', 'needs_owner', 'done'] }, text: { type: 'string' }, language: { type: 'string' }, reason: { type: 'string' }, result: { type: 'string' }, confidence: { type: 'number' } }, required: ['action'] }) }, [23.4, 4.8]);
+	wf.add('outputParserStructured', 'Message format', { schemaType: 'manual', inputSchema: JSON.stringify({ type: 'object', properties: { action: { type: 'string', enum: ['reply', 'wait', 'needs_owner', 'done'] }, text: OPTIONAL_STRING, language: OPTIONAL_STRING, reason: OPTIONAL_STRING, result: OPTIONAL_STRING, confidence: { type: ['number', 'null'] } }, required: ['action'] }) }, [23.4, 4.8]);
 	// The model takes seconds: the errand and the state are read again AFTER it answered, and the message is only kept if they still allow it.
 	wf.add('dataTable', 'Read the errands after the draft', dtGet('errands', [], { limit: 0 }), [24.7, 3.4], { alwaysOutputData: true });
 	wf.add('dataTable', 'Read the owner state after the draft', dtGet('owner_state', [['key', 'main']]), [26, 3.4], { executeOnce: true, alwaysOutputData: true });

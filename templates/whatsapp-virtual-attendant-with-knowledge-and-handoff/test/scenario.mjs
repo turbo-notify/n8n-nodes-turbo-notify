@@ -156,6 +156,18 @@ export default async function scenario(t) {
 		assert.equal(thread[0].customer, 'What are your opening hours?');
 	});
 
+	await t.step('real models send null for a field they leave empty: an empty optional field never turns an answer into a handoff', async () => {
+		const phone = nextPhone();
+		t.llm.script([...answerTurn('Facts: open Monday to Friday. Language: English.', { action: 'reply', text: 'We are open Monday to Friday.', language: null, confidence: 0.9, reason: null }), { reply: 'unexpected call' }]);
+		const { event } = await incoming({ from: phone, name: 'Nia', text: 'Are you open on Mondays?' });
+		const mark = await t.mock.mark();
+		const execution = await runEvents(event);
+		assert.equal(execution.status, 'success', execution.describe());
+		const sends = await sendsSince(mark);
+		assert.equal(textsSentTo(sends, phone), ['We are open Monday to Friday.']);
+		assert.ok(!ran(execution, 'Alert the owner'), 'no owner alert: it was an answer, not a handoff');
+	});
+
 	await t.step('the same event twice is handled once', async () => {
 		t.llm.script([{ reply: 'unexpected' }]);
 		const { event } = await incoming({ from: nextPhone(), name: 'Dup', text: 'Do you take card?' });

@@ -889,7 +889,7 @@
 		{
 			"parameters": {
 				"schemaType": "manual",
-				"inputSchema": "{\"type\":\"object\",\"properties\":{\"counterpart_phone\":{\"type\":\"string\"},\"counterpart_name\":{\"type\":\"string\"},\"goal\":{\"type\":\"string\"},\"may_share\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"deadline_days\":{\"type\":\"number\"},\"clarify\":{\"type\":\"string\"}},\"required\":[\"goal\"]}"
+				"inputSchema": "{\"type\":\"object\",\"properties\":{\"counterpart_phone\":{\"type\":[\"string\",\"null\"]},\"counterpart_name\":{\"type\":[\"string\",\"null\"]},\"goal\":{\"type\":\"string\"},\"may_share\":{\"type\":[\"array\",\"null\"],\"items\":{\"type\":\"string\"}},\"language\":{\"type\":[\"string\",\"null\"]},\"deadline_days\":{\"type\":[\"number\",\"null\"]},\"clarify\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"goal\"]}"
 			},
 			"id": "389e9b04-3cae-462d-8eaa-1b2cebcf800d",
 			"name": "Card format",
@@ -1041,7 +1041,7 @@
 		{
 			"parameters": {
 				"schemaType": "manual",
-				"inputSchema": "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"reply\",\"wait\",\"needs_owner\",\"done\"]},\"text\":{\"type\":\"string\"},\"language\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"result\":{\"type\":\"string\"},\"confidence\":{\"type\":\"number\"}},\"required\":[\"action\"]}"
+				"inputSchema": "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"reply\",\"wait\",\"needs_owner\",\"done\"]},\"text\":{\"type\":[\"string\",\"null\"]},\"language\":{\"type\":[\"string\",\"null\"]},\"reason\":{\"type\":[\"string\",\"null\"]},\"result\":{\"type\":[\"string\",\"null\"]},\"confidence\":{\"type\":[\"number\",\"null\"]}},\"required\":[\"action\"]}"
 			},
 			"id": "fc956dee-bcaf-403b-8bf3-92e6d876a9e2",
 			"name": "Message format",
