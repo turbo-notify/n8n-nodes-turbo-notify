@@ -546,3 +546,8 @@ test('security review round 10: a magnitude glued to a currency code and a sign 
 	for (const text of ['5k'.repeat(3500), '1.'.repeat(3500), '1m '.repeat(2500)]) sensitiveText(text);
 	assert.ok(Date.now() - started < 500, 'still linear');
 });
+
+test('security review round 11: one currency list serves every pattern', () => {
+	for (const text of ['5kdollars', '5keuros', '5mild\u00F3lares', '5 mil d\u00F3lares', '2m euros']) assert.equal(sensitiveText(text), true, text);
+	assert.equal(sensitiveText('Tuesday at 10:30 works'), false);
+});
