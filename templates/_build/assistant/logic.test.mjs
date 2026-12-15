@@ -349,3 +349,12 @@ test('review round 3: a cropped message is never acted on, /dizer carries the in
 	assert.equal(confirmClock({ ...item, now: NOON }, after[1], {}, { errands: after, settings: limited }), null, 'the first release counted');
 	assert.ok(confirmClock({ ...item, now: NOON }, fresh[1], {}, { errands: fresh, settings: { ...settings, max_first_contacts_per_day: 5 } }));
 });
+
+test('review round 4: held messages released together have distinct keys, and a stray space in the night hours does not close the night', () => {
+	const held = (code) => errand({ code, held_night: true, pending_text: 'Hello ' + code, pending_kind: 'reply', status: 'contacting', first_sent_at: NOON, counterpart_phone: '+55119777700' + (code === 'AAAA' ? '11' : '12') });
+	const items = sweep({ errands: [held('AAAA'), held('BBBB')], state: {}, settings, now: NOON });
+	const keys = items.filter((i) => i.send_text !== undefined).map((i) => i.owner_key);
+	assert.equal(keys.length, 2);
+	assert.equal(new Set(keys).size, 2, 'one owner key per errand');
+	assert.equal(inNight(NOON, { ...settings, night_from: '22:00 ', night_until: ' 07:00' }), false);
+});

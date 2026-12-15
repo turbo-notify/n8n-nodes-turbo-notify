@@ -19,7 +19,7 @@ function localClock(now, settings) {
 /** True while the night window is on. `night_from` and `night_until` are HH:MM on the owner's local clock. */
 function inNight(now, settings) {
 	const minutes = (value, fallback) => {
-		const match = String(value || fallback).match(/^(\d{1,2}):(\d{2})$/);
+		const match = String(value || fallback).trim().match(/^(\d{1,2}):(\d{2})$/);
 		return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 	};
 	const from = minutes(settings.night_from, '22:00');
@@ -466,7 +466,7 @@ function sweep(input) {
 		if (errand.held_night === true && errand.pending_text && !inNight(now, settings)) {
 			if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) continue;
 			const slot = String(now).slice(0, 10);
-			items.push({ ...sendEffect(errand, errand.pending_text, errand.pending_kind || 'reply', now, 'release-' + slot, 'The held message to ' + name + ' went out.', settings), kind: 'clock' });
+			items.push({ ...sendEffect(errand, errand.pending_text, errand.pending_kind || 'reply', now, 'release-' + errand.code + '-' + slot, 'The held message to ' + name + ' went out.', settings), kind: 'clock' });
 			continue;
 		}
 		if (ACTIVE.includes(errand.status) && !errand.pending_text && Number(errand.nudges || 0) < maxNudges && t - new Date(errand.last_activity_at || errand.created_at).getTime() >= after * (Number(errand.nudges || 0) + 1)) {
