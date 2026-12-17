@@ -266,7 +266,7 @@ What the real API showed that the mock did not:
 - **Mentions.** A mention written as `@<number>` comes back in the `mentions` list of Message Get with a contact id, a name and a number; the scrubbed text keeps the first name. The group digest with `mention_most_active` produced one real mention.
 - **The poller reads the whole number.** The same feed held events of the owner's other groups and private chats; the template left them alone without any call to the API.
 - **Group posts.** Sends into a group are queued and paced like any send: the digest was `pending` for about 15 seconds before `sent`. The idempotency `409` on a reworded retry is real.
-- **Not visible in a group:** the API cannot list members, so the check that only the owner's phones are in the group rests on the participant count and on who ever wrote there.
+- **Not visible in a group:** at the time of this run the API could not list members, so the check that only the owner's phones are in the group rested on the participant count and on who ever wrote there.
 
 Rerun (needs a test group with only phones you own, two organizations, and a model key; read `test/real.mjs` first, it sends real messages):
 
