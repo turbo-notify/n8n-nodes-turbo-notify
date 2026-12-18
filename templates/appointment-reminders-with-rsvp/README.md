@@ -131,8 +131,9 @@ still listed: the workflow does not read typed replies, and they arrive on your 
 5. Make sure the workflow uses the time zone in `expected_timezone`: **Workflow settings > Timezone**.
 6. Set an **Error workflow** (Workflow settings > Error workflow) that tells you when this one fails. The one failure
    that matters: if your WhatsApp number is disconnected, the hourly run's invitations fail, the rows become
-   `send_failed` and the day's reminders are stranded until the number is back. Reconnect it, then set those rows'
-   `status` back to `scheduled` (the owner message lists them).
+   `send_failed` and the day's reminders are stranded until the number is back. Check its status under Numbers in the
+   dashboard: if it is not reconnecting on its own, connect it. Then set those rows' `status` back to `scheduled` (the
+   owner message lists them).
 7. Run **Run once: create the table** (**Execute workflow** from that trigger). It creates the Data Table. If you
    prefer to create it yourself: **Data tables > Create**, name `appointments` (lower case), columns `customer_name`,
    `phone`, `title`, `location`, `start_at`, `status`, `reminder_message_id`, `reminded_at`, `rsvp_at`, `last_error`,

@@ -79,7 +79,7 @@ describe('the text a person reads', () => {
 		const { error } = await withStatus(409, { error: 'number_not_connected' });
 		expect(error).toBeInstanceOf(NodeApiError);
 		expect(error.message).toContain('number_not_connected');
-		expect(error.description).toMatch(/Reconnect the number/);
+		expect(error.description).toMatch(/If it is not reconnecting on its own, connect it/);
 	});
 
 	it('names the missing scope', async () => {

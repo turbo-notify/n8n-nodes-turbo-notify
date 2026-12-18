@@ -216,7 +216,7 @@ When Turbo Notify refuses a request, the node stops with the reason and what to 
 |---|---|
 | `not_authenticated` | The API key is wrong, revoked or expired. Create a new one. |
 | `insufficient_scope` | The key lacks a scope. The message names it. |
-| `number_not_connected` | The number is not connected to WhatsApp. Reconnect it in the dashboard. |
+| `number_not_connected` | The number is not connected to WhatsApp. Check its status in the dashboard: if it is not reconnecting on its own, connect it. |
 | `messages_quota_exceeded`, `contact_quota_exceeded` | The allowance for the billing cycle is used up. It resets when the cycle turns, or when you change the plan under **Billing** in the dashboard. |
 | `warmup_limit_exceeded` | A number connected a few days ago has a daily limit that grows by the day: 50, 200, 500, 1,000 and 2,000 messages a day until the seventh day. The message says how long until the count starts again at midnight UTC. |
 | `feature_not_available` | The plan does not include it, for example sending to groups or the typing indicator. |

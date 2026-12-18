@@ -83,7 +83,7 @@ const KNOWN: Record<string, Described> = {
 	},
 	number_not_connected: {
 		message: 'The number is not connected to WhatsApp',
-		description: `Reconnect the number under Numbers in the Turbo Notify dashboard (${DASHBOARD}/numbers), then run the node again.`,
+		description: `Check the number's status under Numbers in the Turbo Notify dashboard (${DASHBOARD}/numbers). If it is not reconnecting on its own, connect it, then run the node again.`,
 	},
 	number_not_found: {
 		message: 'The number was not found',
