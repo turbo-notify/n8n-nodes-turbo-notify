@@ -73,7 +73,7 @@ Paste them into the form again. Dedupe is by phone and final text, so people who
 
 If Turbo Notify cannot read your quota (the call fails), nothing is sent. The form had already answered "Batch received", the n8n execution shows the error "Could not read your quota", and the lines stay `queued`. The next batch you submit sends them first, unless they are older than `queued_max_age_hours` by then (they are marked `skipped_stale` instead).
 
-If the number is disconnected the sends fail one by one and the rows become `failed` with `number_not_connected` and the hint of the API. The summary needs the same number, so it waits until you reconnect and is sent by the next event or the next hourly run (the n8n execution shows the error meanwhile). Set an n8n error workflow if you want to be told.
+If the number is disconnected the sends fail one by one and the rows become `failed` with `number_not_connected` and the hint of the API. The summary needs the same number, so it waits until the number is connected again and is sent by the next event or the next hourly run (the n8n execution shows the error meanwhile). Check the number's status under Numbers in the dashboard: if it is not reconnecting on its own, connect it. Set an n8n error workflow if you want to be told.
 
 ## Setup
 
@@ -214,7 +214,7 @@ The workflow was imported exactly as exported. Nothing else was edited. The only
 | 9 | Hourly check | With `report_after_hours` 12 a fresh `sent` row is left alone. After the age passes it becomes `no_receipt` with its reason, the batch is summarised once ("no delivery news yet 1"), and a late delivered event upgrades the row, clears the note and sends no second summary. |
 | 10 | Stale and replay | A queued line older than `queued_max_age_hours` stays `queued` through the hourly check and is marked `skipped_stale` when the next batch is submitted; it appears in a summary, nothing goes to its number, a row queued for too long is not replayed either. A young row left queued by a crash is sent again with the same key and the API answers with the same message: no second message. |
 | 11 | Stop list | Two numbers on `stop_list` (typed in two formats) become `opted_out`, the third line is sent. |
-| 12 | Number down | A disconnected number: the sends fail, the rows are `failed` with `number_not_connected`, the form still confirmed, the run ends with an error on the summary send and the batch is not marked reported; after reconnecting, the hourly check sends the summary once. |
+| 12 | Number down | A disconnected number: the sends fail, the rows are `failed` with `number_not_connected`, the form still confirmed, the run ends with an error on the summary send and the batch is not marked reported; once the number is connected again, the hourly check sends the summary once. |
 | 13 | Password and page | Page and submission with no credentials, a wrong password and a wrong user answer `401`: no run starts, no row, no message. The form page states the same-text rule and the spreadsheet paste, and its script prints `formSubmittedText` of the answer before it looks at the status (`useResponseData` is true). |
 | 14 | Safety | Extra fields posted to the form (`number`, `owner_phone`, `batch_size`, `flow`, `recipients`, `message`, `daily_cap`, `stop_list`) change nothing. A text with `{{ 1 + 1 }}` and `={{ $env.PATH }}` is sent as typed. |
 | 15 | Daily cap | A batch that fits goes out, the next is refused whole with the numbers in the answer and nothing inserted, one more row reaches the cap exactly, the next is refused. |
