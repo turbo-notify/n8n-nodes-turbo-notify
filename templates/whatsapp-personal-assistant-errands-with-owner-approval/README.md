@@ -8,11 +8,11 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 
 - **You are the device.** A command counts only when it is a message you typed in the chat of the connected number with itself (a native message), and `owner_phone` must be that same number. A message from anyone else, a group, or one sent through the API is never a command.
 - **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone` or `owner_name` are placeholders.
-- **Nothing is sent before `/ok <code>` and, by default, `/enviar <code>`.** Autonomy L1 (default) shows every message to you first. L0 only drafts. L2 sends the first message after `/ok`, replies and nudges inside the card by itself (only when the model states a confidence of 0.6 or more, otherwise the draft waits for `/enviar`), but never for a card that shares something (`may_share`), mentions a payment, a document or a secret, and never the first message of a card with a limit reached.
+- **Nothing is sent before `/ok <code>` and, by default, `/send <code>`.** Autonomy L1 (default) shows every message to you first. L0 only drafts. L2 sends the first message after `/ok`, replies and nudges inside the card by itself (only when the model states a confidence of 0.6 or more, otherwise the draft waits for `/send`), but never for a card that shares something (`may_share`), mentions a payment, a document or a secret, and never the first message of a card with a limit reached.
 - **The counterpart cannot give orders.** Their text is passed to the writer as data inside a fence. A deterministic check refuses any text holding a phone number, an e-mail, a link, a credential or tooling talk that you did not allow to share on that card, and turns it into a question to you.
 - **It talks to real people.** The first message carries one fixed line saying it is the personal assistant of you, writing on your behalf (`/intro off` removes it for the whole workspace). Use it only with people who would expect a message from you. Limits: 5 open errands, 5 first contacts a day, one open errand per person, a night window (default 22:00 to 07:00, your clock) in which nothing leaves.
 - **Run it on the main number of the organization.** The clock (release of held messages, expiry notes, nudges) sends from the main number. Lowering `autonomy` in `Your settings` tightens the errands already open.
-- **If you type to the person yourself, the errand pauses** until you send `/continuar <code>`.
+- **If you type to the person yourself, the errand pauses** until you send `/resume <code>`.
 - **A failed send is told to you in your own chat, but a run error reaches nobody until you set an Error workflow.** The message stays waiting on the errand. If the note to your own chat fails too, only the Executions list shows it. Setup step 9 says how to be told.
 - **Privacy.** The text of the messages you write and of the people you contact goes to the model provider you choose. The Data Table rows (phones, goals, a short thread per errand) stay in your n8n and are removed 30 days after the errand's deadline. Read your provider's data terms. This is not legal advice.
 - **A model can be wrong.** Read the first cards and messages. Keep L1 until you trust it.
@@ -22,9 +22,9 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 
 - **Roles by structured fields.** Own chat = you. A message you type in the app to someone = a takeover. Someone with an open errand = the counterpart. Anyone else gets no answer.
 - **The errand is a state machine** (draft, approved, contacting, waiting, needs_owner, paused, done, canceled, expired, failed). An unknown status stops the run instead of passing unnoticed.
-- **Commands (pt and en):** `/ok CODE`, `/enviar CODE`, `/dizer CODE text` (your own words, still checked), `/cancelar CODE`, `/pausar`, `/continuar [CODE]`, `/intro on|off`, `/lista`, `/ajuda`.
+- **Commands:** `/ok CODE`, `/send CODE`, `/say CODE text` (your own words, still checked), `/cancel CODE`, `/pause`, `/resume [CODE]`, `/intro on|off`, `/list`, `/help`. The Portuguese words work too: `/aprovar`, `/enviar`, `/dizer`, `/cancelar`, `/pausar`, `/continuar`, `/lista`, `/ajuda`.
 - **Two agents.** A proposer turns your request into one card (phone, goal, what may be shared) that code validates. A writer with no tool drafts one message and answers with a decision: reply, wait, done with a result, or needs you.
-- **A clock every 15 minutes** expires an errand at its deadline (default 7 days) and tells only you, drafts at most two nudges after a silence (at L0 and L1 they also wait for your `/enviar`), and releases a message held for the night. Before it releases one it checks again: never at L0, a message held on its own only while the level is still L2, one you approved with `/enviar` or `/dizer` at any level above L0, and the never share words are applied again. Otherwise it tells you and keeps the text for your `/enviar`. Money, a document or a secret anywhere in the card, the conversation so far, the new message or what the other person wrote also keeps L2 from sending on its own (the errand is lowered to L1 on its row, for good, because the thread keeps only its last 3000 characters), and a message held on its own waits for your `/enviar` as soon as the other person writes again.
+- **A clock every 15 minutes** expires an errand at its deadline (default 7 days) and tells only you, drafts at most two nudges after a silence (at L0 and L1 they also wait for your `/send`), and releases a message held for the night. Before it releases one it checks again: never at L0, a message held on its own only while the level is still L2, one you approved with `/send` or `/say` at any level above L0, and the never share words are applied again. Otherwise it tells you and keeps the text for your `/send`. Money, a document or a secret anywhere in the card, the conversation so far, the new message or what the other person wrote also keeps L2 from sending on its own (the errand is lowered to L1 on its row, for good, because the thread keeps only its last 3000 characters), and a message held on its own waits for your `/send` as soon as the other person writes again.
 - **A result note** arrives in your own chat when an errand is done.
 - **Optional (grey, off by default):** an MCP source for the proposer, read only (your calendar, your contacts, or the Turbo Notify MCP read tools). Replace the placeholder `REPLACE_WITH_A_READ_ONLY_TOOL` in `Tools to include` with the read tools you choose, and never leave that list empty: in n8n an empty list offers every tool of the server. Until you replace the placeholder, n8n reports "MCP Server returned no tools" for this node.
 
@@ -34,7 +34,7 @@ The `Poll new WhatsApp messages` trigger works on every plan and needs no public
 
 ### When a send fails
 
-Every send continues on error. A failed message to the other person stays waiting on the errand and you are told; send `/enviar CODE` again. At the end `Fail the run if a send failed` fails the run.
+Every send continues on error. A failed message to the other person stays waiting on the errand and you are told; send `/send CODE` again. At the end `Fail the run if a send failed` fails the run.
 
 ## Setup
 
@@ -46,7 +46,7 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 4. Import `workflow.json`. Select your credentials on every Turbo Notify node and on both model nodes.
 5. Click **Execute workflow** on `Run once: set up the tables`. It creates three Data Tables.
 6. Open `Your settings` and replace `owner_phone` and `owner_name`. Review `autonomy`, the night window and `utc_offset_hours`. Every setting is explained on the canvas.
-7. From your own chat send `/ajuda`, then an errand with a number of your own as the counterpart.
+7. From your own chat send `/help`, then an errand with a number of your own as the counterpart.
 8. Test with L1 and read each card and message before you send it.
 9. Set an **Error workflow** (Workflow settings) with an Error Trigger and a mail or Slack node.
 10. Activate the workflow only after steps 5 and 6.
@@ -62,7 +62,7 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 | | |
 |---|---|
 | Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `e2c755e596379d261e5a32bd526a810c5dd56c394c3c080b658f3968db163027` |
+| `workflow.json` | SHA-256 `f376b05fa61bd5403e0a6e689a242f7d13270d7fc12624ca859fde919b99a5ed` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |
@@ -75,7 +75,7 @@ node templates/harness/run-template.mjs templates/whatsapp-personal-assistant-er
   --scenario templates/whatsapp-personal-assistant-errands-with-owner-approval/test/scenario.mjs --image n8nio/n8n:2.45.5
 ```
 
-Proved by the scenario: placeholders and notes as exported, the setup branch run twice, the readiness refusal, a card from a request (the proposer has only the structured output tool), cards that fail the checks become a question and save nothing, `/ok` then `/enviar` sends exactly the approved text once with the intro line and an idempotency key, one handling per event, a counterpart message treated as data (an injection attempt changes nothing), a blocked draft that is never repeated to you, `/dizer` through the same check, done, wait and needs you, an unreadable decision, an image never read by the model, a takeover pause and `/continuar`, `/pausar`, `/intro off`, the open errand and first contact limits, an unknown status that stops the run, the night hold and its release by the clock, L0 and L2 (never on a sensitive card), expiry, at most two nudges that also wait for you, no clock action while paused, a failed send that keeps the message waiting, and the canvas layout.
+Proved by the scenario: placeholders and notes as exported, the setup branch run twice, the readiness refusal, a card from a request (the proposer has only the structured output tool), cards that fail the checks become a question and save nothing, `/ok` then `/send` sends exactly the approved text once with the intro line and an idempotency key, one handling per event, a counterpart message treated as data (an injection attempt changes nothing), a blocked draft that is never repeated to you, `/say` through the same check, done, wait and needs you, an unreadable decision, an image never read by the model, a takeover pause and `/resume`, `/pause`, `/intro off`, the open errand and first contact limits, an unknown status that stops the run, the night hold and its release by the clock, L0 and L2 (never on a sensitive card), expiry, at most two nudges that also wait for you, no clock action while paused, a failed send that keeps the message waiting, and the canvas layout.
 
 ### Model cases
 

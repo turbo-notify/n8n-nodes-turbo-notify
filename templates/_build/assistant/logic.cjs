@@ -164,8 +164,8 @@ function validateDraft(draft, context) {
 	if (goal.length < 5) return { ok: false, reason: 'Tell me what you want me to get from them.' };
 	const open = (errands || []).filter((e) => e && OPEN.includes(e.status));
 	const maxOpen = Number(settings.max_open_errands) || 5;
-	if (open.length >= maxOpen) return { ok: false, reason: 'You already have ' + open.length + ' open errands. Finish or cancel one first (/lista).' };
-	if (open.some((e) => digits(e.counterpart_phone) === phone)) return { ok: false, reason: 'There is already an open errand with that number. Finish or cancel it first (/lista).' };
+	if (open.length >= maxOpen) return { ok: false, reason: 'You already have ' + open.length + ' open errands. Finish or cancel one first (/list).' };
+	if (open.some((e) => digits(e.counterpart_phone) === phone)) return { ok: false, reason: 'There is already an open errand with that number. Finish or cancel it first (/list).' };
 	const shares = (Array.isArray(draft.may_share) ? draft.may_share : []).map((s) => String(s).trim().slice(0, 120)).filter(Boolean).slice(0, 10);
 	const days = Math.min(Math.max(Number(draft.deadline_days) || Number(settings.deadline_days) || 7, 1), 30);
 	const errand = {
@@ -202,7 +202,7 @@ function ownerCard(errand, settings) {
 		'May share: ' + (errand.may_share || 'nothing about you'),
 		'Until: ' + String(errand.deadline_at).slice(0, 10),
 		'Autonomy: ' + effectiveAutonomy(errand, settings || {}),
-		'Send /ok ' + errand.code + ' to start, /cancelar ' + errand.code + ' to drop it.',
+		'Send /ok ' + errand.code + ' to start, /cancel ' + errand.code + ' to drop it.',
 	];
 	return lines.join('\n');
 }
@@ -325,14 +325,14 @@ function decide(input) {
 		const text = readable.trim();
 		if (!text) return none('an empty message in the own chat');
 		const cmd = parseOwner(text);
-		if (cmd.command === 'none') return paused ? owner('The assistant is paused. Send /continuar to start again.') : { action: 'owner_request', text };
-		if (cmd.command === 'unknown') return owner('I do not know that command. /ajuda lists them.');
-		if (cmd.command === 'help') return owner('Say what you need in plain words and I will propose a card.\n/ok CODE start, /enviar CODE send the waiting message, /dizer CODE text send your own words, /cancelar CODE, /pausar, /continuar [CODE], /lista, /intro on|off.');
+		if (cmd.command === 'none') return paused ? owner('The assistant is paused. Send /resume to start again.') : { action: 'owner_request', text };
+		if (cmd.command === 'unknown') return owner('I do not know that command. /help lists them.');
+		if (cmd.command === 'help') return owner('Say what you need in plain words and I will propose a card.\n/ok CODE start, /send CODE send the waiting message, /say CODE text send your own words, /cancel CODE, /pause, /resume [CODE], /list, /intro on|off.');
 		if (cmd.command === 'list') {
 			const open = rows.filter((r) => OPEN.includes(r.status));
 			return owner(open.length ? open.map((r) => r.code + ' ' + r.status + ' ' + (r.counterpart_name || r.counterpart_phone) + ': ' + r.goal).join('\n') : 'No open errands.');
 		}
-		if (cmd.command === 'pause') return owner('Paused. Nothing is drafted or sent until /continuar.', { state_patch: { paused: true } });
+		if (cmd.command === 'pause') return owner('Paused. Nothing is drafted or sent until /resume.', { state_patch: { paused: true } });
 		if (cmd.command === 'intro') {
 			const on = /^on$|^sim$|^yes$/i.test(cmd.rest.trim());
 			const off = /^off$|^nao$|^não$|^no$/i.test(cmd.rest.trim());
@@ -341,12 +341,12 @@ function decide(input) {
 		}
 		if (cmd.command === 'resume' && !cmd.code) return owner('Resumed.', { state_patch: { paused: false } });
 		const errand = byCode(cmd.code);
-		if (!errand) return owner('No errand has the code ' + (cmd.code || '(none given)') + '. /lista shows the open ones.');
+		if (!errand) return owner('No errand has the code ' + (cmd.code || '(none given)') + '. /list shows the open ones.');
 		assertStatus(errand.status);
 		const patch = (changes, text, extra) => owner(text, { code: errand.code, errand_patch: changes, ...(extra || {}) });
 		if (cmd.command === 'ok') {
 			if (errand.status !== 'draft') return owner('Errand ' + errand.code + ' is ' + errand.status + ', so it cannot be approved now.');
-			if (paused) return owner('The assistant is paused. Send /continuar first.');
+			if (paused) return owner('The assistant is paused. Send /resume first.');
 			return { action: 'write', purpose: 'first', code: errand.code, errand_patch: { status: 'approved' }, incoming: '', owner_key: 'owner-' + e.event_id };
 		}
 		if (cmd.command === 'cancel') {
@@ -360,16 +360,16 @@ function decide(input) {
 		if (cmd.command === 'send' || cmd.command === 'say') {
 			const level = effectiveAutonomy(errand, settings);
 			let text = cmd.command === 'say' ? cmd.rest.trim() : String(errand.pending_text || '');
-			if (!text) return owner(cmd.command === 'say' ? 'Send /dizer ' + errand.code + ' followed by the text.' : 'Errand ' + errand.code + ' has no message waiting.');
+			if (!text) return owner(cmd.command === 'say' ? 'Send /say ' + errand.code + ' followed by the text.' : 'Errand ' + errand.code + ' has no message waiting.');
 			if (!['approved', 'contacting', 'waiting', 'needs_owner'].includes(errand.status)) return owner('Errand ' + errand.code + ' is ' + errand.status + ', so nothing can be sent now.');
-			if (paused) return owner('The assistant is paused. Send /continuar first.');
+			if (paused) return owner('The assistant is paused. Send /resume first.');
 			if (level === 'L0') return owner('Autonomy is L0 (draft only). Copy the text and send it yourself:\n' + text);
 			const kind = cmd.command === 'say' ? (errand.first_sent_at ? 'reply' : 'first') : String(errand.pending_kind || 'reply');
 			const checked = egressPersonal({ text, errand, settings });
 			if (!checked.ok) return owner('I did not send it: ' + checked.reason + '.');
 			// A waiting first message already carries its intro line; the owner's own words get it here.
 			if (cmd.command === 'say' && kind === 'first' && !(state && state.intro === false)) text = introLine(errand.language, settings.owner_name) + '\n\n' + text;
-			if (!errand.first_sent_at && firstContactsToday(rows, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return owner('You reached the limit of first contacts for today. Send /enviar ' + errand.code + ' tomorrow.');
+			if (!errand.first_sent_at && firstContactsToday(rows, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return owner('You reached the limit of first contacts for today. Send /send ' + errand.code + ' tomorrow.');
 			if (inNight(now, settings)) return patch({ pending_text: text, pending_kind: kind, held_night: true, held_approved: true }, 'It is night. The message to ' + (errand.counterpart_name || errand.counterpart_phone) + ' is held until ' + (settings.night_until || '07:00') + '.');
 			return sendEffect(errand, text, kind, now, e.event_id, 'The message went to ' + (errand.counterpart_name || errand.counterpart_phone) + '.', settings);
 		}
@@ -380,7 +380,7 @@ function decide(input) {
 		const phone = digits(e.to_number);
 		const errand = rows.find((r) => digits(r.counterpart_phone) === phone && ['contacting', 'waiting', 'approved', 'needs_owner'].includes(r.status));
 		if (!errand) return none('the owner wrote to someone who has no open errand');
-		return { action: 'effect', code: errand.code, errand_patch: { status: 'paused', prev_status: ACTIVE.includes(errand.status) ? errand.status : 'contacting', pending_text: '', pending_kind: '', held_night: false }, owner_text: 'You wrote to ' + (errand.counterpart_name || errand.counterpart_phone) + ' yourself, so errand ' + errand.code + ' is paused. Send /continuar ' + errand.code + ' to hand it back.', owner_key: 'owner-' + e.event_id };
+		return { action: 'effect', code: errand.code, errand_patch: { status: 'paused', prev_status: ACTIVE.includes(errand.status) ? errand.status : 'contacting', pending_text: '', pending_kind: '', held_night: false }, owner_text: 'You wrote to ' + (errand.counterpart_name || errand.counterpart_phone) + ' yourself, so errand ' + errand.code + ' is paused. Send /resume ' + errand.code + ' to hand it back.', owner_key: 'owner-' + e.event_id };
 	}
 
 	if (role === 'contact') {
@@ -388,7 +388,7 @@ function decide(input) {
 		const errand = rows.find((r) => digits(r.counterpart_phone) === phone && OPEN.includes(r.status) && r.status !== 'draft');
 		if (!errand) return none('a message from someone with no open errand');
 		assertStatus(errand.status);
-		// A text held on its own was written before this message: it waits for /enviar from now on, whatever the errand is doing.
+		// A text held on its own was written before this message: it waits for /send from now on, whatever the errand is doing.
 		const unhold = errand.held_night === true && errand.held_approved !== true ? { held_night: false } : {};
 		const unholdNote = Object.keys(unhold).length ? '\nThe waiting message was written before this one, so it no longer goes out on its own.' : '';
 		// A message that could not be read in full may hold what the unread part says: an L2 errand drops to L1 for good.
@@ -400,8 +400,8 @@ function decide(input) {
 		// The thread keeps only its last 3000 characters, so a sensitive message is remembered on the errand itself: from now on it is at most L1.
 		const stamp = { last_activity_at: new Date(now).toISOString(), ...unhold, ...(errand.autonomy === 'L2' && (unread || sensitiveText(text)) ? { autonomy: 'L1' } : {}) };
 		if (['paused', 'needs_owner', 'approved'].includes(errand.status) || paused) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: errand.status === 'paused' ? '' : 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ': ' + text.slice(0, 300) + unholdNote, owner_key: 'owner-' + e.event_id };
-		if (errand.pending_text) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ' while a message waits: ' + (text.slice(0, 300) || '(a ' + (e.content_type || 'non-text') + ' message)') + unholdNote + '\n/enviar ' + errand.code + ' sends the waiting message, /dizer ' + errand.code + ' text replaces it, /cancelar ' + errand.code + ' drops the errand.', owner_key: 'owner-' + e.event_id };
-		if (!text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, status: 'needs_owner' }, thread_entry: { ...entry, text: '(a ' + e.content_type + ' message)' }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' sent a ' + e.content_type + ' on errand ' + errand.code + '. I read only text. Look at it in the chat and answer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.', owner_key: 'owner-' + e.event_id };
+		if (errand.pending_text) return { action: 'effect', code: errand.code, errand_patch: stamp, thread_entry: entry, owner_text: 'New message from ' + (errand.counterpart_name || errand.counterpart_phone) + ' on errand ' + errand.code + ' while a message waits: ' + (text.slice(0, 300) || '(a ' + (e.content_type || 'non-text') + ' message)') + unholdNote + '\n/send ' + errand.code + ' sends the waiting message, /say ' + errand.code + ' text replaces it, /cancel ' + errand.code + ' drops the errand.', owner_key: 'owner-' + e.event_id };
+		if (!text) return { action: 'effect', code: errand.code, errand_patch: { ...stamp, status: 'needs_owner' }, thread_entry: { ...entry, text: '(a ' + e.content_type + ' message)' }, owner_text: (errand.counterpart_name || errand.counterpart_phone) + ' sent a ' + e.content_type + ' on errand ' + errand.code + '. I read only text. Look at it in the chat and answer with /say ' + errand.code + ' text, or /cancel ' + errand.code + '.', owner_key: 'owner-' + e.event_id };
 		return { action: 'write', purpose: 'reply', code: errand.code, incoming: text, errand_patch: stamp, thread_entry: entry, owner_key: 'owner-' + e.event_id };
 	}
 	return none('a role with no rule');
@@ -439,7 +439,7 @@ function readWriter(input) {
 		action: 'effect', code: errand.code,
 		errand_patch: { ...(work.errand_patch || {}), status: 'needs_owner', pending_text: '', pending_kind: '' },
 		thread_entry: work.thread_entry,
-		owner_text: 'Errand ' + errand.code + ' needs you. ' + reason + (work.incoming ? '\n' + name + ' wrote: ' + String(work.incoming).slice(0, 300) : '') + '\nAnswer with /dizer ' + errand.code + ' text, or /cancelar ' + errand.code + '.',
+		owner_text: 'Errand ' + errand.code + ' needs you. ' + reason + (work.incoming ? '\n' + name + ' wrote: ' + String(work.incoming).slice(0, 300) : '') + '\nAnswer with /say ' + errand.code + ' text, or /cancel ' + errand.code + '.',
 		owner_key: work.owner_key,
 	});
 	// The model took seconds: what was true when the work was decided may no longer be. The caller passes the errand and the
@@ -477,11 +477,11 @@ function readWriter(input) {
 	if (downgraded) level = 'L1';
 	// Written on the errand, not worked out again from a thread that is cut: it stays at L1 for good.
 	const hold = { ...base, pending_text: text, pending_kind: kind, held_night: false, held_approved: false, ...(downgraded && errand.autonomy === 'L2' ? { autonomy: 'L1' } : {}) };
-	const card = 'Errand ' + errand.code + ', message to ' + name + ':\n"' + text + '"\n' + (level === 'L0' ? 'Autonomy is L0: copy it and send it yourself.' : 'Send /enviar ' + errand.code + ' to send it, /dizer ' + errand.code + ' text for your own words, /cancelar ' + errand.code + ' to stop.');
-	// Nothing leaves on its own unless the model said how sure it was: a missing or null confidence waits for /enviar like L1.
+	const card = 'Errand ' + errand.code + ', message to ' + name + ':\n"' + text + '"\n' + (level === 'L0' ? 'Autonomy is L0: copy it and send it yourself.' : 'Send /send ' + errand.code + ' to send it, /say ' + errand.code + ' text for your own words, /cancel ' + errand.code + ' to stop.');
+	// Nothing leaves on its own unless the model said how sure it was: a missing or null confidence waits for /send like L1.
 	const sure = typeof o.confidence === 'number' && o.confidence >= 0.6;
 	if (level !== 'L2' || !sure) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: card, owner_key: work.owner_key };
-	if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: 'You reached the limit of first contacts for today. The message waits: send /enviar ' + errand.code + ' tomorrow.', owner_key: work.owner_key };
+	if (!errand.first_sent_at && firstContactsToday(errands, now, settings) >= (Number(settings.max_first_contacts_per_day) || 5)) return { action: 'effect', code: errand.code, errand_patch: hold, thread_entry: work.thread_entry, owner_text: 'You reached the limit of first contacts for today. The message waits: send /send ' + errand.code + ' tomorrow.', owner_key: work.owner_key };
 	if (inNight(now, settings)) return { action: 'effect', code: errand.code, errand_patch: { ...hold, held_night: true, held_approved: false }, thread_entry: work.thread_entry, owner_text: 'It is night. The message to ' + name + ' is held until ' + (settings.night_until || '07:00') + '.', owner_key: work.owner_key };
 	const sent = sendEffect({ ...errand, status: base.status || errand.status }, text, kind, now, work.owner_key.replace(/^owner-/, ''), '', settings);
 	return { ...sent, errand_patch: { ...base, ...sent.errand_patch }, thread_entry: [work.thread_entry, sent.thread_entry].filter(Boolean) };
@@ -524,7 +524,7 @@ function sweep(input) {
 			const blocked = releaseBlock(errand, settings);
 			if (blocked) {
 				const level = effectiveAutonomy(errand, settings);
-				items.push({ action: 'effect', kind: 'clock', release_hold: true, code: errand.code, errand_patch: { held_night: false, held_approved: false }, owner_text: 'The message to ' + name + ' held for the night was not sent: ' + blocked + '.\n' + (level === 'L0' ? 'Copy it and send it yourself:\n"' + errand.pending_text + '"' : 'Send /enviar ' + errand.code + ' to send it, or /cancelar ' + errand.code + '.'), owner_key: 'release-hold-' + errand.code + '-' + slot });
+				items.push({ action: 'effect', kind: 'clock', release_hold: true, code: errand.code, errand_patch: { held_night: false, held_approved: false }, owner_text: 'The message to ' + name + ' held for the night was not sent: ' + blocked + '.\n' + (level === 'L0' ? 'Copy it and send it yourself:\n"' + errand.pending_text + '"' : 'Send /send ' + errand.code + ' to send it, or /cancel ' + errand.code + '.'), owner_key: 'release-hold-' + errand.code + '-' + slot });
 				continue;
 			}
 			items.push({ ...sendEffect(errand, errand.pending_text, errand.pending_kind || 'reply', now, 'release-' + errand.code + '-' + slot, 'The held message to ' + name + ' went out.', settings), kind: 'clock' });

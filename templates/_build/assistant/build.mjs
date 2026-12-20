@@ -37,7 +37,7 @@ const SETTINGS = {
 const SETTING_NOTES = {
 	owner_phone: 'your own WhatsApp number with + and the country code. This is the number the workflow is connected to: your own chat with yourself is the console.',
 	owner_name: 'your name as the counterpart reads it in the first message: "the personal assistant of ...".',
-	autonomy: 'L0 drafts only, you send by hand. L1 (default) waits for /enviar before every message. L2 sends inside the card, never on a card with money, a document, a secret or something to share.',
+	autonomy: 'L0 drafts only, you send by hand. L1 (default) waits for /send before every message. L2 sends inside the card, never on a card with money, a document, a secret or something to share.',
 	max_open_errands: 'open errands at the same time.',
 	max_first_contacts_per_day: 'new people the assistant may write to in one day.',
 	night_from: 'no message is sent from this time (HH:MM, your clock).',
@@ -84,7 +84,7 @@ Ask your assistant on WhatsApp to deal with a business or a person for you, and 
 1. You write a request in your own chat on WhatsApp, in plain words.
 2. An agent proposes a card: who, what you want, what it may share. Code checks it and saves a draft.
 3. You send /ok with the code. A writer with no tools drafts the first message.
-4. You send /enviar. Only then does it reach the other person (unless you chose autonomy L2, which also sends the first message after /ok). Every reply they write goes through the same loop.
+4. You send /send. Only then does it reach the other person (unless you chose autonomy L2, which also sends the first message after /ok). Every reply they write goes through the same loop.
 5. A clock expires old errands, nudges twice at most and holds messages for the night.
 
 ### Setup
@@ -232,7 +232,7 @@ const row = $('Read the owner state after the proposal').first().json || {};
 const state = { paused: row.paused === true, intro: row.intro === false ? false : true };
 let out = proposal.output;
 if (typeof out === 'string') { try { out = JSON.parse(out.replace(/^\`\`\`(?:json)?/i, '').replace(/\`\`\`$/, '').trim()); } catch (error) { out = null; } }
-const checked = state.paused ? { ok: false, reason: 'The assistant is paused. Send /continuar, then ask again.' } : validateDraft(proposal.error ? null : out, { errands, settings, ownerPhone: settings.owner_phone, seed: w.event_id, now: w.now });
+const checked = state.paused ? { ok: false, reason: 'The assistant is paused. Send /resume, then ask again.' } : validateDraft(proposal.error ? null : out, { errands, settings, ownerPhone: settings.owner_phone, seed: w.event_id, now: w.now });
 const common = { action: 'effect', errand: null, state, number_id: w.number_id, event_id: w.event_id, owner_key: w.owner_key, all_errands: errands, now: w.now };
 if (!checked.ok) return { json: { ...common, owner_text: checked.reason } };
 return { json: { ...common, new_errand: checked.errand, owner_text: ownerCard(checked.errand, settings) } };`),
@@ -300,7 +300,7 @@ let row = x.row;
 let owner_text = x.owner_text;
 if (failed && x.before) {
   row = { ...x.before, pending_text: x.send_text, pending_kind: (x.row && x.row.pending_kind) || x.before.pending_kind || 'reply', held_night: false, held_approved: false };
-  owner_text = 'The message to ' + (x.before.counterpart_name || x.before.counterpart_phone) + ' could not be sent (' + failed.slice(0, 160) + '). It is still waiting: send /enviar ' + x.before.code + ' again.';
+  owner_text = 'The message to ' + (x.before.counterpart_name || x.before.counterpart_phone) + ' could not be sent (' + failed.slice(0, 160) + '). It is still waiting: send /send ' + x.before.code + ' again.';
 }
 return { json: { row, state_row: x.state_row, owner_text, owner_key: x.owner_key, number_id: x.number_id, failed } };`,
 	}, [32.5, 1.4]);
@@ -403,7 +403,7 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.section('Setup, run once', ['Creates the three tables. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the errands table', 'Create the owner_state table']);
 	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and errands 30 days after their deadline.'], ['Every night', 'Forget old event ids', 'Forget old errands']);
 	wf.warning('WhatsApp message (instant)', '## Instant trigger\n\nOff by default. It takes the one webhook address of your organization and needs Lone Wolf or higher. The polling trigger works on every plan.', { dx: 0 });
-	wf.warning('Send to the counterpart', '## Only send node to others\n\nAt L0 and L1 nothing reaches a counterpart before you typed /enviar or /dizer in your own chat. At L2 the first message after /ok, replies and nudges inside the card leave on their own.', { dx: 0 });
+	wf.warning('Send to the counterpart', '## Only send node to others\n\nAt L0 and L1 nothing reaches a counterpart before you typed /send or /say in your own chat. At L2 the first message after /ok, replies and nudges inside the card leave on their own.', { dx: 0 });
 	wf.overview(OVERVIEW);
 	return wf;
 }

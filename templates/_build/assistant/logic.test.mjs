@@ -40,9 +40,9 @@ test('codes are short, stable for a seed and never repeat', () => {
 
 test('owner commands are parsed in pt and en, the code is explicit', () => {
 	assert.deepEqual(parseOwner('/ok k7m2'), { command: 'ok', code: 'K7M2', rest: '' });
-	assert.deepEqual(parseOwner('/dizer K7M2 Tuesday works'), { command: 'say', code: 'K7M2', rest: 'Tuesday works' });
-	assert.equal(parseOwner('/pausar').command, 'pause');
-	assert.equal(parseOwner('/continuar').code, '');
+	assert.deepEqual(parseOwner('/say K7M2 Tuesday works'), { command: 'say', code: 'K7M2', rest: 'Tuesday works' });
+	assert.equal(parseOwner('/pause').command, 'pause');
+	assert.equal(parseOwner('/resume').code, '');
 	assert.equal(parseOwner('book me a table').command, 'none');
 	assert.equal(parseOwner('/nope').command, 'unknown');
 });
@@ -96,13 +96,13 @@ test('free text from the owner is a request, a command with a wrong code is told
 	assert.equal(run('console', { preview: 'book me a check up at the clinic' }, []).action, 'owner_request');
 	assert.match(run('console', { preview: '/ok ZZZZ' }, [errand()]).owner_text, /No errand has the code ZZZZ/);
 	assert.match(run('console', { preview: 'book me a table' }, [], { state: { paused: true } }).owner_text, /paused/);
-	assert.equal(run('console', { preview: '/pausar' }, []).state_patch.paused, true);
+	assert.equal(run('console', { preview: '/pause' }, []).state_patch.paused, true);
 	assert.equal(run('console', { preview: '/intro off' }, []).state_patch.intro, false);
 });
 
-test('/enviar sends the waiting message once, marks the first contact and keeps a thread entry', () => {
+test('/send sends the waiting message once, marks the first contact and keeps a thread entry', () => {
 	const e = errand({ status: 'approved', pending_text: 'Hello, I am the assistant.\n\nCan I book Tuesday?', pending_kind: 'first' });
-	const r = run('console', { preview: '/enviar K7M2' }, [e]);
+	const r = run('console', { preview: '/send K7M2' }, [e]);
 	assert.equal(r.send_text, e.pending_text);
 	assert.equal(r.errand_patch.status, 'contacting');
 	assert.equal(r.errand_patch.pending_text, '');
@@ -111,28 +111,28 @@ test('/enviar sends the waiting message once, marks the first contact and keeps 
 	assert.equal(r.thread_entry.who, 'assistant');
 });
 
-test('/enviar is held at night, refused at L0, refused over the first contact limit and blocked by egress', () => {
+test('/send is held at night, refused at L0, refused over the first contact limit and blocked by egress', () => {
 	const e = errand({ status: 'approved', pending_text: 'Can I book Tuesday?', pending_kind: 'first' });
-	assert.equal(run('console', { preview: '/enviar K7M2' }, [e], { now: NIGHT }).errand_patch.held_night, true);
-	assert.match(run('console', { preview: '/enviar K7M2' }, [{ ...e, autonomy: 'L0' }], { settings: { ...settings, autonomy: 'L0' } }).owner_text, /L0/);
+	assert.equal(run('console', { preview: '/send K7M2' }, [e], { now: NIGHT }).errand_patch.held_night, true);
+	assert.match(run('console', { preview: '/send K7M2' }, [{ ...e, autonomy: 'L0' }], { settings: { ...settings, autonomy: 'L0' } }).owner_text, /L0/);
 	const sentToday = Array.from({ length: 5 }, (_, i) => errand({ code: 'BBB' + i, counterpart_phone: '+551197777003' + i, status: 'done', first_sent_at: NOON }));
 	assert.equal(firstContactsToday(sentToday, NOON, settings), 5);
-	assert.match(run('console', { preview: '/enviar K7M2' }, [e, ...sentToday]).owner_text, /limit of first contacts/);
-	assert.match(run('console', { preview: '/enviar K7M2' }, [{ ...e, pending_text: 'Call 5511988887777 now' }]).owner_text, /did not send it/);
+	assert.match(run('console', { preview: '/send K7M2' }, [e, ...sentToday]).owner_text, /limit of first contacts/);
+	assert.match(run('console', { preview: '/send K7M2' }, [{ ...e, pending_text: 'Call 5511988887777 now' }]).owner_text, /did not send it/);
 });
 
-test('/dizer sends the owner own words, still through egress', () => {
+test('/say sends the owner own words, still through egress', () => {
 	const e = errand({ status: 'needs_owner', first_sent_at: NOON });
-	const r = run('console', { preview: '/dizer K7M2 Tuesday works for me' }, [e]);
+	const r = run('console', { preview: '/say K7M2 Tuesday works for me' }, [e]);
 	assert.equal(r.send_text, 'Tuesday works for me');
 	assert.equal(r.errand_patch.status, 'contacting');
-	assert.match(run('console', { preview: '/dizer K7M2 my cpf is 1' }, [e]).owner_text, /did not send it/);
+	assert.match(run('console', { preview: '/say K7M2 my cpf is 1' }, [e]).owner_text, /did not send it/);
 });
 
-test('/cancelar and /continuar change the status, and a closed errand cannot be approved again', () => {
-	assert.equal(run('console', { preview: '/cancelar K7M2' }, [errand()]).errand_patch.status, 'canceled');
-	assert.match(run('console', { preview: '/cancelar K7M2' }, [errand({ status: 'done' })]).owner_text, /already done/);
-	assert.equal(run('console', { preview: '/continuar K7M2' }, [errand({ status: 'paused', prev_status: 'waiting' })]).errand_patch.status, 'waiting');
+test('/cancel and /resume change the status, and a closed errand cannot be approved again', () => {
+	assert.equal(run('console', { preview: '/cancel K7M2' }, [errand()]).errand_patch.status, 'canceled');
+	assert.match(run('console', { preview: '/cancel K7M2' }, [errand({ status: 'done' })]).owner_text, /already done/);
+	assert.equal(run('console', { preview: '/resume K7M2' }, [errand({ status: 'paused', prev_status: 'waiting' })]).errand_patch.status, 'waiting');
 	assert.match(run('console', { preview: '/ok K7M2' }, [errand({ status: 'contacting' })]).owner_text, /cannot be approved/);
 });
 
@@ -169,7 +169,7 @@ test('a reply at L1 waits for the owner, with the text on the card', () => {
 	const r = write({ action: 'reply', text: 'Tuesday at 3pm is fine.', confidence: 0.9 });
 	assert.equal(r.send_text, undefined);
 	assert.equal(r.errand_patch.pending_text, 'Tuesday at 3pm is fine.');
-	assert.match(r.owner_text, /\/enviar K7M2/);
+	assert.match(r.owner_text, /\/send K7M2/);
 	assert.match(r.owner_text, /Tuesday at 3pm is fine/);
 });
 
@@ -327,17 +327,17 @@ test('review round 2: never_share also catches plurals, and an unrelated allowed
 	assert.equal(check('This is urgent, Sergio').ok, true);
 });
 
-test('review round 3: a cropped message is never acted on, /dizer carries the intro line, a typo keeps the night closed, the clock honours the daily first contact limit', () => {
+test('review round 3: a cropped message is never acted on, /say carries the intro line, a typo keeps the night closed, the clock honours the daily first contact limit', () => {
 	const cropped = run('console', { preview: 'a'.repeat(50), cropped: true }, []);
 	assert.equal(cropped.action, 'effect');
 	assert.match(cropped.owner_text, /could not read the whole message/);
 	const contactCut = run('contact', { from_number: '5511977770010', preview: 'b'.repeat(50), cropped: true }, [errand()]);
 	assert.match(contactCut.owner_text, /could not read in full/);
 	assert.equal(contactCut.thread_entry, undefined, 'a cut text is not stored as what the counterpart said');
-	const say = run('console', { preview: '/dizer K7M2 Hello, I would like a table' }, [errand({ status: 'approved', first_sent_at: '' })]);
+	const say = run('console', { preview: '/say K7M2 Hello, I would like a table' }, [errand({ status: 'approved', first_sent_at: '' })]);
 	assert.match(say.send_text, /^Hello, I am the personal assistant of Ana/);
 	assert.match(say.send_text, /I would like a table$/);
-	const noIntro = decide({ e: ev({ preview: '/dizer K7M2 Hello there' }), role: 'console', errands: [errand({ status: 'approved', first_sent_at: '' })], state: { intro: false }, settings, now: NOON });
+	const noIntro = decide({ e: ev({ preview: '/say K7M2 Hello there' }), role: 'console', errands: [errand({ status: 'approved', first_sent_at: '' })], state: { intro: false }, settings, now: NOON });
 	assert.equal(noIntro.send_text, 'Hello there');
 	assert.equal(inNight(NOON, { ...settings, night_from: '22h', night_until: '07:00' }), true);
 	assert.equal(inNight(NOON, { ...settings, night_from: '22:00', night_until: '22:00' }), false, 'from == until means no night window');
@@ -373,7 +373,7 @@ test('security review: at L2 a missing or null confidence never sends on its own
 		const out = readWriter({ out: { action: 'reply', text: 'Tuesday works.', ...(confidence === undefined ? {} : { confidence }) }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NOON, errands: [l2] });
 		if (confidence === 0.59) { assert.equal(out.errand_patch.status, 'needs_owner'); continue; }
 		assert.equal(out.send_text, undefined, 'nothing is sent for confidence ' + String(confidence));
-		assert.equal(out.errand_patch.pending_text, 'Tuesday works.', 'the draft waits for /enviar');
+		assert.equal(out.errand_patch.pending_text, 'Tuesday works.', 'the draft waits for /send');
 	}
 	const sure = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(), errand: l2, state: {}, settings: settingsL2, now: NOON, errands: [l2] });
 	assert.equal(sure.send_text, 'Tuesday works.');
@@ -389,7 +389,7 @@ test('security review: a held message is checked again before the clock releases
 	assert.equal(lowered.send_text, undefined, 'lowered to L1 after the hold: not sent');
 	assert.equal(lowered.release_hold, true);
 	assert.deepEqual(lowered.errand_patch, { held_night: false, held_approved: false });
-	assert.match(lowered.owner_text, /\/enviar K7M2/);
+	assert.match(lowered.owner_text, /\/send K7M2/);
 	const l0 = sweep({ errands: [approved], state: {}, settings: { ...settings, autonomy: 'L0' }, now: morning })[0];
 	assert.equal(l0.send_text, undefined, 'never at L0, even after an approval');
 	assert.match(l0.owner_text, /Copy it/);
@@ -404,7 +404,7 @@ test('security review: a held message is checked again before the clock releases
 	assert.ok(confirmClock({ ...lowered, now: morning }, automatic, {}, { errands: [automatic], settings }), 'the notice is confirmed while the hold is still there');
 	assert.equal(confirmClock({ ...lowered, now: morning }, { ...automatic, held_night: false }, {}, { errands: [], settings }), null, 'a hold the owner already dealt with is left alone');
 	// the owner's own approval at night is recorded
-	assert.equal(run('console', { preview: '/enviar K7M2' }, [errand({ status: 'approved', pending_text: 'Hello', pending_kind: 'first' })], { now: NIGHT }).errand_patch.held_approved, true);
+	assert.equal(run('console', { preview: '/send K7M2' }, [errand({ status: 'approved', pending_text: 'Hello', pending_kind: 'first' })], { now: NIGHT }).errand_patch.held_approved, true);
 });
 
 test('security review: a never share word is found even with digits stuck to it, and money asks end autonomy', () => {
@@ -420,8 +420,8 @@ test('security review: a never share word is found even with digits stuck to it,
 	const l2 = errand({ autonomy: 'L2', status: 'contacting', first_sent_at: NOON });
 	const work = { purpose: 'reply', incoming: 'To confirm we need a deposit of 200', errand_patch: {}, owner_key: 'owner-x', thread_entry: 'in' };
 	const out = readWriter({ out: { action: 'reply', text: 'Thanks, when can I pay?', confidence: 0.9 }, work, errand: l2, state: {}, settings: { ...settings, autonomy: 'L2' }, now: '2026-12-15T12:00:00Z', errands: [l2] });
-	assert.equal(out.send_text, undefined, 'a deposit request on a harmless card waits for /enviar');
-	assert.match(out.owner_text, /\/enviar K7M2/);
+	assert.equal(out.send_text, undefined, 'a deposit request on a harmless card waits for /send');
+	assert.match(out.owner_text, /\/send K7M2/);
 	const harmless = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: { ...work, incoming: 'Is Tuesday fine?' }, errand: l2, state: {}, settings: { ...settings, autonomy: 'L2' }, now: '2026-12-15T12:00:00Z', errands: [l2] });
 	assert.equal(harmless.send_text, 'Tuesday works.');
 });
@@ -436,15 +436,15 @@ test('security review round 3: hidden characters, the whole conversation and a n
 	const work = (purpose) => ({ purpose, incoming: purpose === 'reply' ? 'Is Tuesday fine?' : '', errand_patch: {}, owner_key: 'owner-x', thread_entry: 'in' });
 	for (const purpose of ['reply', 'nudge']) {
 		const out = readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work(purpose), errand: l2, state: {}, settings: settingsL2, now: '2026-12-15T12:00:00Z', errands: [l2] });
-		assert.equal(out.send_text, undefined, purpose + ' waits for /enviar');
-		assert.match(out.owner_text, /\/enviar K7M2/);
+		assert.equal(out.send_text, undefined, purpose + ' waits for /send');
+		assert.match(out.owner_text, /\/send K7M2/);
 	}
 	const clean = { ...l2, thread: 'Clinic: Tuesday is free' };
 	assert.equal(readWriter({ out: { action: 'reply', text: 'Tuesday works.', confidence: 0.9 }, work: work('reply'), errand: clean, state: {}, settings: settingsL2, now: '2026-12-15T12:00:00Z', errands: [clean] }).send_text, 'Tuesday works.');
 	// an automatic hold does not survive a new message from the other person
 	const automatic = errand({ autonomy: 'L2', status: 'waiting', first_sent_at: NOON, held_night: true, held_approved: false, pending_text: 'Tuesday works.', pending_kind: 'reply' });
 	const inbound = decide({ e: ev({ preview: 'Actually we need a deposit', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [automatic], state: {}, settings: settingsL2, now: NOON });
-	assert.equal(inbound.errand_patch.held_night, false, 'the old text waits for /enviar');
+	assert.equal(inbound.errand_patch.held_night, false, 'the old text waits for /send');
 	assert.match(inbound.owner_text, /no longer goes out on its own/);
 	const approved = { ...automatic, held_approved: true };
 	const keep = decide({ e: ev({ preview: 'Thanks', from_number: '5511977770010', to_number: '5511977770000' }), role: 'contact', errands: [approved], state: {}, settings: settingsL2, now: NOON });
@@ -550,4 +550,10 @@ test('security review round 10: a magnitude glued to a currency code and a sign 
 test('security review round 11: one currency list serves every pattern', () => {
 	for (const text of ['5kdollars', '5keuros', '5mild\u00F3lares', '5 mil d\u00F3lares', '2m euros']) assert.equal(sensitiveText(text), true, text);
 	assert.equal(sensitiveText('Tuesday at 10:30 works'), false);
+});
+
+test('the Portuguese command words stay accepted beside the English ones shown to the owner', () => {
+	for (const [word, command] of [['aprovar', 'ok'], ['enviar', 'send'], ['dizer', 'say'], ['cancelar', 'cancel'], ['pausar', 'pause'], ['continuar', 'resume'], ['lista', 'list'], ['ajuda', 'help']]) {
+		assert.equal(parseOwner('/' + word).command, command, word);
+	}
 });
