@@ -23,6 +23,20 @@ describe('every send posts the documented body', () => {
 			content: { text: 'Your order is confirmed.' },
 		},
 		{
+			name: 'sendText with the link preview off',
+			params: {
+				operation: 'sendText',
+				text: 'Sign in: https://example.com/t/1',
+				options: { linkPreview: false },
+			},
+			content: { text: 'Sign in: https://example.com/t/1', link_preview: false },
+		},
+		{
+			name: 'sendText with the link preview on sends no field',
+			params: { operation: 'sendText', text: 'https://example.com', options: { linkPreview: true } },
+			content: { text: 'https://example.com' },
+		},
+		{
 			name: 'sendMedia image with caption',
 			params: {
 				operation: 'sendMedia',

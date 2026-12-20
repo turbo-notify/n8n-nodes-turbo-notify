@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.18
+
+- **Link Preview option on Send Text and Reply.** WhatsApp shows the first link of a text as a card with its title and picture. That stays on. Turn **Link Preview** off under Options to send the link as plain text, for example a one time sign in link.
+- **The "number is not connected" error asks you to check the number's status first.** Turbo Notify reconnects a number on its own, so connect it only when it is not reconnecting.
+
 ## 1.5.17
 
 The texts people read before they install the node now say what it does on WhatsApp.

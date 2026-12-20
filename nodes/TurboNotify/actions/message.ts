@@ -5,6 +5,7 @@ import {
 	type Handler,
 	SIMPLE_FIELDS,
 	additionalFieldsOf,
+	optionsOf,
 	idempotencyHeaders,
 	locator,
 	param,
@@ -71,9 +72,17 @@ type MediaType = keyof typeof MEDIA_FIELD;
 const isMediaType = (value: unknown): value is MediaType =>
 	typeof value === 'string' && Object.prototype.hasOwnProperty.call(MEDIA_FIELD, value);
 
-const sendText = send((context, i, _extras, s) => ({
-	text: v.requireText(s, param(context, 'text', i, ''), 'Text', 4096),
-}));
+/** The text of a new message or a reply. The link card is on in the API, so only an opt out is sent. */
+function textContent(context: IExecuteFunctions, i: number, s: v.Scope): IDataObject {
+	const content: IDataObject = {
+		text: v.requireText(s, param(context, 'text', i, ''), 'Text', 4096),
+	};
+	// An expression can give the text "false".
+	if (String(optionsOf(context, i).linkPreview) === 'false') content.link_preview = false;
+	return content;
+}
+
+const sendText = send((context, i, _extras, s) => textContent(context, i, s));
 
 const sendMedia = send((context, i, extras, s) => {
 	const type = param(context, 'mediaType', i, 'image');
@@ -208,9 +217,7 @@ function action(
 	};
 }
 
-const reply = action('/reply', (context, i, s) => ({
-	content: { text: v.requireText(s, param(context, 'text', i, ''), 'Text', 4096) },
-}));
+const reply = action('/reply', (context, i, s) => ({ content: textContent(context, i, s) }));
 const react = action('/react', (context, i) => {
 	const emoji = v.asString(param(context, 'reaction', i, ''));
 	return { reaction: emoji === '' ? null : emoji };

@@ -723,6 +723,15 @@ export const messageDescription: INodeProperties[] = [
 				description:
 					'Stops the same message from going out twice. Leave it empty and the node sets one for you. To set your own, use a value that differs for every item, such as the order number from an earlier node. One fixed value sends only the first message. Up to 255 plain characters.',
 			},
+			{
+				displayName: 'Link Preview',
+				name: 'linkPreview',
+				type: 'boolean',
+				default: true,
+				description:
+					'Whether WhatsApp shows the first link of the text as a card with its title and picture. Turn it off to send the link as plain text, for example a one time sign in link.',
+				displayOptions: { show: { '/operation': ['sendText', 'reply'] } },
+			},
 		],
 	},
 ];
