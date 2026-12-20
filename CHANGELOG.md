@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.19
+
+- **New icon for the three WhatsApp nodes and the credential:** a white speech bubble on a green tile, easier to see in n8n.
+
 ## 1.5.18
 
 - **Link Preview option on Send Text and Reply.** WhatsApp shows the first link of a text as a card with its title and picture. That stays on. Turn **Link Preview** off under Options to send the link as plain text, for example a one time sign in link.

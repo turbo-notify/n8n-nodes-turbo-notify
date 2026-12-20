@@ -81,9 +81,11 @@ describe('the node icon', () => {
 		expect(width).toBe(height);
 	});
 
-	it('keeps the bubble and the bolt and leaves the accent arcs out, so the mark fills the slot', () => {
-		// one filled path for the bubble (gradient group) and one for the bolt (white group)
-		expect(svg.match(/<path /g)).toHaveLength(2);
+	it('is the green tile with the white bubble, the bolt cut out of it, and no accent arcs', () => {
+		expect(svg).toMatch(/<rect [^>]*rx="128" fill="url\(#tile\)"/);
+		expect(svg).toMatch(/fill="#ffffff"/);
+		// one path: the bubble, with the bolt as a hole that shows the tile behind it
+		expect(svg.match(/<path /g)).toHaveLength(1);
 	});
 });
 
