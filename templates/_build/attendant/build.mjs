@@ -24,9 +24,9 @@ const SETTINGS = {
 	rules: 'Answer only from the knowledge you are given and the business facts. Never invent prices, dates, discounts or promises. If you are not sure, hand over to a person. Keep the answer under 600 characters. Do not discuss anything outside this business.',
 	admin_phones: '',
 	ignore_phones: '',
-	handoff_words: 'speak to a person, talk to a person, speak to someone, a human, real person, atendente, humano, falar com uma pessoa, complaint, reclamar, reclamacao, refund, reembolso, urgent, urgente',
-	optout_words: 'stop, parar, sair',
-	optin_words: 'start, voltar',
+	handoff_words: 'speak to a person, talk to a person, speak to someone, a human, real person, complaint, refund, urgent',
+	optout_words: 'stop, unsubscribe',
+	optin_words: 'start',
 	max_ai_answers_per_day: 20,
 	open_from: '',
 	open_until: '',
@@ -321,13 +321,13 @@ return { json: { ...d, decision: action, answer: text, reason: reason || d.reaso
 		['human_until', 'date', expr(`new Date(Date.now() + Number(${cfg}.human_hold_hours) * 3600 * 1000).toISOString()`)], ['last_message_at', 'date', expr(`${handover}.now`)],
 	]), [35.1, 4.4]);
 	wf.add('turboNotify', 'Tell the contact a person will answer', sendText({ number: expr(NUMBER), phone: expr(`${handover}.phone`), text: expr(`${cfg}.handoff_reply`), key: expr(`'handoff-' + ${handover}.event_id`) }), [36.4, 4.4], { onError: 'continueRegularOutput' });
-	wf.add('turboNotify', 'Alert the owner', sendText({ number: expr(NUMBER), phone: expr(`${cfg}.owner_phone`), text: expr(`'Handover needed: ' + (${handover}.reason || 'a person is needed') + '\\nContact: ' + (${handover}.contact_name || 'unknown') + ' ' + ${handover}.phone + '\\nLast message: "' + String(${handover}.text || '').slice(0, 500) + '"\\nThe assistant stays silent in this chat for ' + ${cfg}.human_hold_hours + ' hours. Answer from the WhatsApp app, or send /devolver ' + ${handover}.phone + ' to give the chat back.'`), key: expr(`'alert-' + ${handover}.event_id`) }), [37.7, 4.4], { onError: 'continueRegularOutput' });
+	wf.add('turboNotify', 'Alert the owner', sendText({ number: expr(NUMBER), phone: expr(`${cfg}.owner_phone`), text: expr(`'Handover needed: ' + (${handover}.reason || 'a person is needed') + '\\nContact: ' + (${handover}.contact_name || 'unknown') + ' ' + ${handover}.phone + '\\nLast message: "' + String(${handover}.text || '').slice(0, 500) + '"\\nThe assistant stays silent in this chat for ' + ${cfg}.human_hold_hours + ' hours. Answer from the WhatsApp app, or send /handback ' + ${handover}.phone + ' to give the chat back.'`), key: expr(`'alert-' + ${handover}.event_id`) }), [37.7, 4.4], { onError: 'continueRegularOutput' });
 	wf.add('turboNotify', 'Send the contact card to the owner', { resource: 'message', operation: 'sendContactCard', number: numberRef(expr(NUMBER)), recipientType: 'phone', phoneNumber: expr(`${cfg}.owner_phone`), displayName: expr(`${handover}.contact_name || ${handover}.phone`), phonesInput: 'fields', phones: { phoneValues: [{ number: expr(`${handover}.phone`), label: 'WhatsApp' }] }, options: { idempotencyKey: expr(`'card-' + ${handover}.event_id`) } }, [39, 4.4], { onError: 'continueRegularOutput' });
 
 	/* ---------------------------------------------------------------- staff commands */
 	wf.add('code', 'Run the command', {
 		mode: 'runOnceForEachItem',
-		jsCode: codeSource([logic.parseCommand], `// The business types commands in its own chat. Names in pt-BR and en. Only structured fields made this a staff message.
+		jsCode: codeSource([logic.parseCommand], `// The business types commands in its own chat. Portuguese names work too. Only structured fields made this a staff message.
 const e = ${event};
 const message = $('Read the whole message').item.json;
 const text = String((message.error ? '' : message.text) || e.preview || '');
@@ -338,34 +338,34 @@ const out = { ...e, command: c.command, target: c.target || '', rest: c.rest || 
 if (cut) return { json: { ...out, reply: 'I could not read the whole message, so I did nothing. Send it again.' } };
 if (c.command === 'none') return { json: out };
 const here = e.phone;
-if (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = true; out.row_hold_until = new Date(0).toISOString(); out.reply = c.target ? 'Paused for ' + c.target + '. Send /ativar ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /ativar to start again.'; }
+if (c.command === 'pause') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = true; out.row_hold_until = new Date(0).toISOString(); out.reply = c.target ? 'Paused for ' + c.target + '. Send /resume ' + c.target + ' to start again.' : 'The assistant is paused for everyone. Send /resume to start again.'; }
 else if (c.command === 'resume') { out.control = true; out.row_phone = c.target || '*'; out.row_paused = false; out.reply = c.target ? 'Active again for ' + c.target + '.' : 'The assistant answers again.'; }
 else if (c.command === 'handback') {
-  if (!c.target) out.reply = 'Send /devolver followed by the contact number, then optional guidance for that conversation.';
+  if (!c.target) out.reply = 'Send /handback followed by the contact number, then optional guidance for that conversation.';
   else { out.control = true; out.row_phone = c.target; out.row_paused = false; out.row_hold_until = new Date(0).toISOString(); out.row_guidance = c.rest.slice(0, 500); out.reply = 'Chat with ' + c.target + ' handed back to the assistant.' + (c.rest ? ' It will keep your guidance in mind once.' : ''); }
 }
 else if (c.command === 'teach') {
   const at = c.rest.indexOf(':');
   const title = at > 0 ? c.rest.slice(0, at).trim().slice(0, 120) : '';
   const text = at > 0 ? c.rest.slice(at + 1).trim().slice(0, 4000) : '';
-  if (!title || !text) out.reply = 'Send /ensinar followed by a title, a colon and the text. It stays private until you send /publico <title>.';
-  else { out.knowledge = true; out.row_title = title; out.row_text = text; out.row_public = false; out.reply = 'Saved "' + title + '" as private knowledge. Send /publico ' + title + ' to let the assistant share it with contacts.'; }
+  if (!title || !text) out.reply = 'Send /teach followed by a title, a colon and the text. It stays private until you send /public <title>.';
+  else { out.knowledge = true; out.row_title = title; out.row_text = text; out.row_public = false; out.reply = 'Saved "' + title + '" as private knowledge. Send /public ' + title + ' to let the assistant share it with contacts.'; }
 }
 else if (c.command === 'public') {
   // Only a person, by exact title, makes a row shareable. The assistant never does.
   const row = rows.find((r) => String(r.title).toLowerCase() === c.rest.trim().toLowerCase());
-  if (!c.rest.trim()) out.reply = 'Send /publico followed by the exact title of the knowledge row.';
+  if (!c.rest.trim()) out.reply = 'Send /public followed by the exact title of the knowledge row.';
   else if (!row) out.reply = 'No knowledge row is titled "' + c.rest.trim() + '".';
   else { out.knowledge = true; out.row_title = row.title; out.row_text = row.text; out.row_public = true; out.reply = '"' + row.title + '" is public now: the assistant may use it with contacts.'; }
 }
-else if (c.command === 'help') out.reply = 'Commands: /pausar [number], /ativar [number], /devolver <number> [guidance], /ensinar <title>: <text>, /publico <title>, /ajuda.';
-else out.reply = 'I do not know that command. Send /ajuda.';
+else if (c.command === 'help') out.reply = 'Commands: /pause [number], /resume [number], /handback <number> [guidance], /teach <title>: <text>, /public <title>, /help.';
+else out.reply = 'I do not know that command. Send /help.';
 return { json: out };`),
 	}, [18.2, 0]);
 	wf.add('switch', 'What did the command do?', switchOnString(expr('$json.control ? "control" : ($json.knowledge ? "knowledge" : ($json.reply ? "reply" : "nothing"))'), [['control', 'Changes a chat'], ['knowledge', 'Changes the knowledge'], ['reply', 'Only a reply']], { fallback: 'Not a command' }), [19.5, 0]);
 	wf.add('dataTable', 'Save the knowledge change', dtUpsert('knowledge', 'title', expr("$('Run the command').item.json.row_title"), [['title', 'string', expr("$('Run the command').item.json.row_title")], ['text', 'string', expr("$('Run the command').item.json.row_text")], ['public', 'boolean', expr("$('Run the command').item.json.row_public")], ['sample', 'boolean', false]]), [20.8, 0.8]);
 	wf.add('if', 'Is it a hand back?', ifTrue(expr('$json.command === "handback"')), [19.5, -0.8]);
-	// /pausar and /ativar change only the pause: a person's hold and the guidance of the chat are left as they are.
+	// /pause and /resume change only the pause: a person's hold and the guidance of the chat are left as they are.
 	wf.add('dataTable', 'Save the pause change', dtUpsert('contacts', 'phone', expr("$('Run the command').item.json.row_phone"), [['phone', 'string', expr("$('Run the command').item.json.row_phone")], ['paused', 'boolean', expr("$('Run the command').item.json.row_paused")]]), [22.1, -0.8]);
 	wf.add('dataTable', 'Save the control change', dtUpsert('contacts', 'phone', expr("$('Run the command').item.json.row_phone"), [['phone', 'string', expr("$('Run the command').item.json.row_phone")], ['paused', 'boolean', expr("$('Run the command').item.json.row_paused")], ['human_until', 'date', expr("$('Run the command').item.json.row_hold_until")], ['guidance', 'string', expr("$('Run the command').item.json.row_guidance")]]), [20.8, -0.8]);
 	wf.add('turboNotify', 'Reply to the console', sendText({ number: expr(NUMBER), phone: expr("$('Run the command').item.json.phone"), text: expr("$('Run the command').item.json.reply"), key: expr("'console-' + $('Run the command').item.json.event_id") }), [22.1, 0], { onError: 'continueRegularOutput' });
@@ -384,14 +384,14 @@ return { json: out };`),
 	}, [19.5, -2.6], { onError: 'continueRegularOutput' });
 	wf.add('code', 'Make the knowledge row', {
 		mode: 'runOnceForEachItem',
-		jsCode: `// The converted document becomes a PRIVATE knowledge row. Only a person makes it public, with /publico.
+		jsCode: `// The converted document becomes a PRIVATE knowledge row. Only a person makes it public, with /public.
 const e = ${event};
 const doc = $('Read the document').item.json;
 const converted = $json;
 const markdown = converted && converted.document && converted.document.md_content;
 const file = String((doc.document && (doc.document.filename || doc.document.caption)) || 'Document').replace(/\\.[A-Za-z0-9]{1,5}$/, '').slice(0, 120);
 const ok = typeof markdown === 'string' && markdown.trim().length > 0 && !converted.error;
-return { json: { ...e, ok, row_title: file, row_text: ok ? markdown.trim().slice(0, 6000) : '', reply: ok ? 'Saved "' + file + '" as private knowledge (' + Math.min(markdown.trim().length, 6000) + ' characters). Send /publico ' + file + ' to let the assistant share it.' : 'I could not read that document. Check that your Docling address is reachable.' } };`,
+return { json: { ...e, ok, row_title: file, row_text: ok ? markdown.trim().slice(0, 6000) : '', reply: ok ? 'Saved "' + file + '" as private knowledge (' + Math.min(markdown.trim().length, 6000) + ' characters). Send /public ' + file + ' to let the assistant share it.' : 'I could not read that document. Check that your Docling address is reachable.' } };`,
 	}, [20.8, -2.6]);
 	wf.add('if', 'Did it convert?', ifTrue(expr('$json.ok')), [22.1, -2.6]);
 	wf.add('dataTable', 'Save the document as knowledge', dtUpsert('knowledge', 'title', expr("$('Make the knowledge row').item.json.row_title"), [['title', 'string', expr("$('Make the knowledge row').item.json.row_title")], ['text', 'string', expr("$('Make the knowledge row').item.json.row_text")], ['public', 'boolean', false], ['sample', 'boolean', false]]), [23.4, -3.4]);

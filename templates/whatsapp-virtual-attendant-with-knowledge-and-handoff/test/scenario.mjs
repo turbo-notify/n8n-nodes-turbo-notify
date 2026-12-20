@@ -273,7 +273,7 @@ export default async function scenario(t) {
 		assert.count(alert, 1, 'one alert to the owner');
 		assert.match(alert[0], new RegExp(expectReason, 'i'), 'the alert says why');
 		assert.match(alert[0], /Gus Lima/, 'and who');
-		assert.match(alert[0], /\/devolver/, 'and how to give the chat back');
+		assert.match(alert[0], /\/handback/, 'and how to give the chat back');
 		assert.count(sends.filter((x) => x.content?.contact_card || x.content?.display_name || /contact/i.test(x.path ?? '')), 1, 'a contact card goes to the owner');
 		const row = await contactOf(phone);
 		assert.ok(new Date(row.human_until).getTime() > Date.now(), 'the chat is held for a person');
@@ -334,21 +334,21 @@ export default async function scenario(t) {
 	// ---------------------------------------------------------------- commands in the business own chat
 	await t.step('commands: pause for everyone and resume, pause one contact, hand back with guidance, help, unknown', async () => {
 		const reply = (sends) => sends.filter((x) => x.content?.text).map((x) => x.content.text);
-		let out = await withoutModel(await consoleCommand('/pausar'));
+		let out = await withoutModel(await consoleCommand('/pause'));
 		assert.match(reply(out.sends)[0], /paused for everyone/);
 		const phone = nextPhone();
 		out = await withoutModel(await message(phone, 'Hello', 'Lia'));
 		assert.count(out.sends, 0, 'silent while paused for everyone');
-		out = await withoutModel(await consoleCommand('/ativar'));
+		out = await withoutModel(await consoleCommand('/resume'));
 		assert.match(reply(out.sends)[0], /answers again/);
 
-		out = await withoutModel(await consoleCommand(`/pausar ${phone}`));
+		out = await withoutModel(await consoleCommand(`/pause ${phone}`));
 		assert.match(reply(out.sends)[0], /Paused for/);
 		assert.equal((await contactOf(phone)).paused, true);
 		out = await withoutModel(await message(phone, 'Hello?', 'Lia'));
 		assert.count(out.sends, 0, 'silent while this contact is paused');
 
-		out = await withoutModel(await consoleCommand(`/devolver ${phone} offer a free coffee with the first order`));
+		out = await withoutModel(await consoleCommand(`/handback ${phone} offer a free coffee with the first order`));
 		assert.match(reply(out.sends)[0], /handed back/);
 		assert.equal((await contactOf(phone)).paused, false);
 		t.llm.script([...answerTurn('Greet.', decision('reply', 'Hello Lia, welcome.')), { reply: 'unexpected' }]);
@@ -358,7 +358,7 @@ export default async function scenario(t) {
 		assert.match(t.llm.requests.slice(from).find((r) => ORCHESTRATOR.test(r.ctx.system)).ctx.system, /offer a free coffee/, 'the guidance reached the orchestrator once');
 		assert.equal((await contactOf(phone)).guidance, '', 'and was used up');
 
-		out = await withoutModel(await consoleCommand('/ajuda'));
+		out = await withoutModel(await consoleCommand('/help'));
 		assert.match(reply(out.sends)[0], /Commands:/);
 		out = await withoutModel(await consoleCommand('/launch'));
 		assert.match(reply(out.sends)[0], /do not know that command/);
@@ -407,24 +407,24 @@ export default async function scenario(t) {
 	});
 
 	await t.step('the pause for everyone does not swallow STOP or START', async () => {
-		await withoutModel(await consoleCommand('/pausar'));
+		await withoutModel(await consoleCommand('/pause'));
 		const phone = nextPhone();
 		const stop = await withoutModel(await message(phone, 'STOP', 'Ivo'));
 		assert.equal((await contactOf(phone)).status, 'stopped', 'STOP is recorded during the pause');
 		assert.count(textsSentTo(stop.sends, phone), 1, 'and confirmed');
-		await withoutModel(await consoleCommand('/ativar'));
+		await withoutModel(await consoleCommand('/resume'));
 	});
 
-	await t.step('/pausar and /ativar for one contact leave the hold of a person untouched; /devolver ends it', async () => {
+	await t.step('/pause and /resume for one contact leave the hold of a person untouched; /handback ends it', async () => {
 		const phone = nextPhone();
 		const until = new Date(Date.now() + 5 * 3600_000).toISOString();
 		await t.tables.insert('contacts', [{ phone, name: 'Ada', status: 'active', paused: false, human_until: until, ai_answers: 0, last_message_at: new Date().toISOString(), guidance: 'keep me' }]);
-		await withoutModel(await consoleCommand(`/pausar ${phone}`));
-		await withoutModel(await consoleCommand(`/ativar ${phone}`));
+		await withoutModel(await consoleCommand(`/pause ${phone}`));
+		await withoutModel(await consoleCommand(`/resume ${phone}`));
 		let row = await contactOf(phone);
 		assert.equal(new Date(row.human_until).getTime(), new Date(until).getTime(), 'the hold is kept');
 		assert.equal(row.guidance, 'keep me', 'the guidance is kept');
-		await withoutModel(await consoleCommand(`/devolver ${phone}`));
+		await withoutModel(await consoleCommand(`/handback ${phone}`));
 		row = await contactOf(phone);
 		assert.ok(new Date(row.human_until).getTime() < Date.now(), 'handing back ends the hold');
 	});
@@ -500,9 +500,9 @@ export default async function scenario(t) {
 	};
 
 	// ---------------------------------------------------------------- teach by text, make public by title
-	await t.step('/ensinar saves a PRIVATE row, only /publico by exact title lets the assistant use it', async () => {
+	await t.step('/teach saves a PRIVATE row, only /public by exact title lets the assistant use it', async () => {
 		const reply = (sends) => sends.filter((x) => x.content?.text).map((x) => x.content.text);
-		let out = await withoutModel(await consoleCommand('/ensinar Cake warranty: A cake is fresh for 3 days in the fridge.'));
+		let out = await withoutModel(await consoleCommand('/teach Cake warranty: A cake is fresh for 3 days in the fridge.'));
 		assert.match(reply(out.sends)[0], /Saved "Cake warranty" as private knowledge/);
 		let row = (await t.tables.rows('knowledge', { where: { title: 'Cake warranty' } }))[0];
 		assert.subset(row, { public: false, sample: false });
@@ -514,9 +514,9 @@ export default async function scenario(t) {
 			return t.llm.requests.slice(from).find((r) => ORCHESTRATOR.test(r.ctx.system)).ctx.system;
 		};
 		assert.ok(!/fresh for 3 days/.test(await ask()), 'a private row never reaches the model');
-		out = await withoutModel(await consoleCommand('/publico Nothing like this'));
+		out = await withoutModel(await consoleCommand('/public Nothing like this'));
 		assert.match(reply(out.sends)[0], /No knowledge row is titled/);
-		out = await withoutModel(await consoleCommand('/publico cake warranty'));
+		out = await withoutModel(await consoleCommand('/public cake warranty'));
 		assert.match(reply(out.sends)[0], /is public now/);
 		row = (await t.tables.rows('knowledge', { where: { title: 'Cake warranty' } }))[0];
 		assert.equal(row.public, true);

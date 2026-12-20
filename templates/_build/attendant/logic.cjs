@@ -51,7 +51,7 @@ function classify(n, settings) {
 	if (n.group_id) return { role: 'ignore', why: 'group message' };
 	const from = digits(n.from_number);
 	const to = digits(n.to_number);
-	// owner_phone receives the alerts, so a reply from it (for example /devolver) is the owner's, not a contact's.
+	// owner_phone receives the alerts, so a reply from it (for example /handback) is the owner's, not a contact's.
 	const admins = [...list(settings.admin_phones), ...list(settings.owner_phone)];
 	const ignored = list(settings.ignore_phones);
 	if (n.origin === 'native' && from && from === to) return { role: 'console', phone: '+' + from, why: '' };

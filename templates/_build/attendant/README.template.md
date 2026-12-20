@@ -7,8 +7,8 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 ## Read this first
 
 - **It answers every private chat of EVERY number of the organization.** Use a dedicated business number ([Protect your number](https://docs.turbonotify.com/en/general/abuse/)). Friends, family and suppliers who write to it are answered too, unless you list them in `ignore_phones`.
-- **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone`, `business_name` or `business_facts` are placeholders (a reply from `owner_phone` is treated as the owner's, so `/devolver` works from it), or a knowledge row is still flagged `sample`.
-- **Only a person makes knowledge public.** The assistant reads only rows with `public` true. Rows you add with `/ensinar` or from a document are private until you send `/publico <title>`.
+- **It does not run on sample data.** The run stops with a plain message, naming each setting, while `owner_phone`, `business_name` or `business_facts` are placeholders (a reply from `owner_phone` is treated as the owner's, so `/handback` works from it), or a knowledge row is still flagged `sample`.
+- **Only a person makes knowledge public.** The assistant reads only rows with `public` true. Rows you add with `/teach` or from a document are private until you send `/public <title>`.
 - **A failed send tells nobody until you set an Error workflow.** The run ends in an error, but only the Executions list shows it. Setup step 9 says how to be told.
 - **A model can be wrong.** It is told to answer only from the knowledge and to ask for a person when unsure. A deterministic check then refuses any text that holds a phone number that is not public, text copied from a private row, a credential or platform plan talk, and turns it into a handover. Read the first conversations anyway.
 - **Privacy.** The text of every customer message goes to the model provider you choose. The Data Table rows (phones, consent, pauses, a short thread per contact) stay in your n8n. Tell your customers they talk to an assistant (`ai_notice`), delete a contact's rows on request and read your provider's data terms. This is not legal advice.
@@ -24,7 +24,7 @@ This is a starting point, a source of ideas or a full solution. Every part that 
 - **The AI turn has three agents.** An orchestrator (Research the question) asks a researcher sub-agent that searches the public knowledge, and an intent and language sub-agent. A writer with no tool then writes one JSON decision. A confidence below 0.6, an unreadable decision or a refused text becomes a handover.
 - **Handover.** The contact gets a fixed text, the chat is held, you get a WhatsApp alert with the reason and the contact card.
 - **Voice notes** are answered from the transcript when your organization has transcription on.
-- **Commands (pt and en):** `/pausar [number]`, `/ativar [number]`, `/devolver <number> [guidance]` (one piece of guidance for the next answer, used up once), `/ensinar <title>: <text>` (private row), `/publico <title>` (exact title), `/ajuda`.
+- **Commands:** `/pause [number]`, `/resume [number]`, `/handback <number> [guidance]` (one piece of guidance for the next answer, used up once), `/teach <title>: <text>` (private row), `/public <title>` (exact title), `/help`. The Portuguese words work too: `/pausar`, `/ativar`, `/devolver`, `/ensinar`, `/publico`, `/ajuda`.
 - **Daily report** to `owner_phone` at the hour of the `Every morning` trigger: answered, handed over, blocked, fixed replies, stops, takeovers, commands, failed sends.
 - **Optional branches (grey, off by default):** a voice reply with ElevenLabs text to speech and your own storage, a document you send in your own chat turned into a private knowledge row by Docling Serve, and an MCP source (for example your calendar) given to the researcher with a short list of tools you allow.
 
@@ -59,7 +59,7 @@ Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 
 ### Optional: documents become knowledge
 
-Run Docling Serve, set `docling_url` and send a document in your own chat. It becomes a private row titled like the file. Send `/publico <title>` to share it.
+Run Docling Serve, set `docling_url` and send a document in your own chat. It becomes a private row titled like the file. Send `/public <title>` to share it.
 
 ### Optional: another MCP source
 
@@ -89,7 +89,7 @@ node templates/harness/run-template.mjs templates/whatsapp-virtual-attendant-wit
   --scenario templates/whatsapp-virtual-attendant-with-knowledge-and-handoff/test/scenario.mjs --image n8nio/n8n:2.45.5
 ```
 
-Proved by the scenario: placeholders and notes as exported, the setup branch run twice, the readiness refusal, an answered turn through three agents with one send and an idempotency key, one handling per event, ignored groups and own echoes and `ignore_phones`, STOP and START, a takeover that never undoes an opt out, handoffs (a word, the writer, low confidence, an unreadable decision), the egress check refusing a private number and private text, the daily cap and closed hours, a voice note with and without a transcript and an image whose caption is never read, every command, `/ensinar` private until `/publico`, Docling on and off and failing, the voice reply on, off, half set up and failing, the daily report, a failed send failing the run, and the canvas layout.
+Proved by the scenario: placeholders and notes as exported, the setup branch run twice, the readiness refusal, an answered turn through three agents with one send and an idempotency key, one handling per event, ignored groups and own echoes and `ignore_phones`, STOP and START, a takeover that never undoes an opt out, handoffs (a word, the writer, low confidence, an unreadable decision), the egress check refusing a private number and private text, the daily cap and closed hours, a voice note with and without a transcript and an image whose caption is never read, every command, `/teach` private until `/public`, Docling on and off and failing, the voice reply on, off, half set up and failing, the daily report, a failed send failing the run, and the canvas layout.
 
 ### Model cases
 
@@ -115,4 +115,4 @@ MODEL_CASES_KEY_FILE=<file with an OpenRouter key> node templates/harness/run-te
 - The instant trigger is shipped off and was not run. The first-contact notice `ai_notice` was not exercised by the scenario.
 - A reply to a contact is one message per event; there is no debounce.
 - Two events of the same contact in ONE poll batch are handled in order: if the contact writes first and you type in the chat right after, the answer to the first may go before your takeover is seen. Consent and silence are read again after the model answers, so a STOP, a pause or a takeover recorded by then is respected.
-- `/ensinar` and `/publico` for the same title in one poll batch use the row read at the start of the run: send them in separate polls.
+- `/teach` and `/public` for the same title in one poll batch use the row read at the start of the run: send them in separate polls.

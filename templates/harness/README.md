@@ -215,7 +215,7 @@ the allowed customer number), `send(text)` (plain text, to the number under test
 budget as the guard's sends), `list(query)`, `status(id)`, `deleteAll()` (run by the harness at the end, also after a
 failure). A scenario that uses a real chat model exports `llm = false` so that the fake LLM is not started and declares its
 own `openAiApi` credential (for example pointing at an OpenAI compatible provider; read the key from a file at load time and
-call `registerSecret` so it is masked). `templates/ai-support-assistant-with-human-handoff/test/real.mjs` is the example.
+call `registerSecret` so it is masked). `templates/appointment-reminders-with-rsvp/test/real.mjs` is the example.
 
 Do not send anything through `t.real.post` that the guard would refuse: direct calls bypass it, and sending is the
 workflow's job. Scenarios assert before every run that can send that no setting, row or form line targets another number.

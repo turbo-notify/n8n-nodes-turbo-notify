@@ -181,7 +181,7 @@ Import a file from [`examples/`](examples) with **Import from File** in the work
 - [`check-delivery.json`](examples/check-delivery.json): sends a message, waits, reads its status and branches when it failed (put your own steps on each branch).
 - [`form-to-whatsapp.json`](examples/form-to-whatsapp.json): when someone submits an n8n form, send them a WhatsApp text.
 
-For complete workflows built for the n8n template library (appointment reminders with RSVP, bulk notices with delivery tracking, an AI support assistant with human handoff, on-call alerts, an NPS survey and a group digest), see [`templates/`](templates). Each folder has the workflow, a short guide and the test record.
+For complete workflows, see [`templates/`](templates): a [virtual attendant](https://n8n.io/workflows/25328) that answers your customers from your own knowledge and hands over to a person, a personal assistant that runs errands on WhatsApp with your approval, appointment reminders with RSVP, bulk notices with delivery tracking, on-call alerts, an NPS survey and a group digest. Each folder has the workflow, a short guide and the test record.
 
 ## Patterns
 
