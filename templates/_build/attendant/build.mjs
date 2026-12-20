@@ -1,10 +1,12 @@
 // node templates/_build/attendant/build.mjs
 // Generates templates/whatsapp-virtual-attendant-with-knowledge-and-handoff/workflow.json (never edit that file by hand).
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Workflow, expr, dtCreate, dtGet, dtInsert, dtUpsert, dtDeleteOlder, ifTrue, numberRef, sendText, setFields, switchOnString, codeSource } from '../lib/builder.mjs';
+import { localize } from '../lib/localize.mjs';
+import { PT_BR } from './pt-br.mjs';
 
 const logic = createRequire(import.meta.url)('./logic.cjs');
 const here = dirname(fileURLToPath(import.meta.url));
@@ -127,7 +129,8 @@ Change the model per role, add rows to the knowledge table, or connect an MCP se
 
 const asColumns = (list) => list.map(([name, type, value]) => [name, type, value]);
 
-export function build() {
+/** `locale` is `en` (the source) or `pt-br` (the same flow with what a person reads translated). */
+export function build(locale = 'en') {
 	const wf = new Workflow({ name: NAME });
 
 	/* ---------------------------------------------------------------- intake */
@@ -596,16 +599,25 @@ return [{ json: { text: lines.join('\\n'), day: new Date().toISOString().slice(0
 	wf.section('Daily report', ['Every morning the owner gets counts of the last 24 hours: answered, handed over, blocked, failed.'], ['Every morning', 'Read the last outcomes', 'Count the last day', 'Send the daily report']);
 	wf.warning('WhatsApp message (instant)', '## Instant trigger\n\nOff by default. It takes the one webhook address of your organization and needs Lone Wolf or higher. The polling trigger works on every plan.', { dx: 0 });
 	wf.overview(OVERVIEW);
-	return wf;
+	return locale === 'en' ? wf : localize(wf, PT_BR);
 }
 
+/* One folder per language. TEST_DATE is the day of the last harness run. */
+const EDITIONS = [
+	{ locale: 'en', folder: OUT, template: 'README.template.md', date: '2026-12-14' },
+	{ locale: 'pt-br', folder: `${OUT}-pt-br`, template: 'README.template.pt-br.md', date: '2026-12-20' },
+];
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const wf = build();
-	writeFileSync(join(OUT, 'workflow.json'), wf.serialize());
-	const readme = readFileSync(join(here, 'README.template.md'), 'utf8')
-		.replace('{{SHA256}}', wf.sha256())
-		.replace('{{DATE}}', process.env.TEST_DATE ?? '2026-12-14');
-	writeFileSync(join(OUT, 'README.md'), readme);
-	writeFileSync(join(OUT, 'flagship.json'), `${JSON.stringify({ writers: ['Write the answer'] }, null, '\t')}\n`);
-	console.log(`wrote ${wf.nodes.size} nodes, sha256 ${wf.sha256()}`);
+	for (const { locale, folder, template, date } of EDITIONS) {
+		const wf = build(locale);
+		mkdirSync(folder, { recursive: true });
+		writeFileSync(join(folder, 'workflow.json'), wf.serialize());
+		const readme = readFileSync(join(here, template), 'utf8')
+			.replace('{{SHA256}}', wf.sha256())
+			.replace('{{DATE}}', process.env.TEST_DATE ?? date);
+		writeFileSync(join(folder, 'README.md'), readme);
+		writeFileSync(join(folder, 'flagship.json'), `${JSON.stringify({ writers: ['Write the answer'] }, null, '\t')}\n`);
+		console.log(`${locale}: wrote ${wf.nodes.size} nodes, sha256 ${wf.sha256()}`);
+	}
 }

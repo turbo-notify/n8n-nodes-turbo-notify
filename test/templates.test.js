@@ -41,6 +41,11 @@ const DEFAULT_NAMES = new Set([
 	'On form submission',
 ]);
 const words = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+// A folder that ends in -pt-br is the same template in Portuguese, so the headings it must carry are Portuguese.
+const HEADINGS = {
+	en: { how: /###\s+How it works/, setup: /###\s+Setup/, record: /Test record/i },
+	ptBr: { how: /###\s+Como funciona/, setup: /###\s+Configuração/, record: /Registro de testes/i },
+};
 
 describe('workflow templates follow the n8n library rules', () => {
 	it('finds at least the folders that are ready', () => {
@@ -48,13 +53,14 @@ describe('workflow templates follow the n8n library rules', () => {
 	});
 
 	describe.each(folders)('%s', (slug) => {
+		const headings = slug.endsWith('-pt-br') ? HEADINGS.ptBr : HEADINGS.en;
 		const dir = join(root, slug);
 		const raw = readFileSync(join(dir, 'workflow.json'), 'utf8');
 		const workflow = JSON.parse(raw);
 		const nodes = workflow.nodes;
 		const stickies = nodes.filter((n) => n.type === 'n8n-nodes-base.stickyNote');
 		const working = nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote');
-		const overviews = stickies.filter((n) => /###\s+How it works/.test(n.parameters?.content ?? ''));
+		const overviews = stickies.filter((n) => headings.how.test(n.parameters?.content ?? ''));
 
 		it('is a workflow with a name that says WhatsApp and Turbo Notify', () => {
 			expect(workflow.name).toMatch(/WhatsApp/);
@@ -74,8 +80,8 @@ describe('workflow templates follow the n8n library rules', () => {
 			const content = overview.parameters.content;
 			expect(words(content)).toBeGreaterThanOrEqual(100);
 			expect(words(content)).toBeLessThanOrEqual(300);
-			expect(content).toMatch(/###\s+How it works/);
-			expect(content).toMatch(/###\s+Setup/);
+			expect(content).toMatch(headings.how);
+			expect(content).toMatch(headings.setup);
 			// n8n stores yellow as colour 1 and as no value at all.
 			expect([undefined, 1]).toContain(overview.parameters.color);
 		});
@@ -176,7 +182,7 @@ describe('workflow templates follow the n8n library rules', () => {
 
 		it('ships its README with the test record and its scenario', () => {
 			const readme = readFileSync(join(dir, 'README.md'), 'utf8');
-			expect(readme).toMatch(/Test record/i);
+			expect(readme).toMatch(headings.record);
 			expect(readme).toMatch(/2\.\d+\.\d+/);
 			expect(existsSync(join(dir, 'test', 'scenario.mjs'))).toBe(true);
 		});
