@@ -222,7 +222,7 @@ When Turbo Notify refuses a request, the node stops with the reason and what to 
 | `warmup_limit_exceeded` | A number connected a few days ago has a daily limit that grows by the day: 50, 200, 500, 1,000 and 2,000 messages a day until the seventh day. The message says how long until the count starts again at midnight UTC. |
 | `feature_not_available` | The plan does not include it, for example sending to groups or the typing indicator. |
 | `edit_window_expired` | A text or caption can be edited only within 15 minutes. |
-| `send_rate_spacing`, `rate_limit_exceeded` | Too fast for the plan. The node waits and tries again up to 3 times before it stops. |
+| `send_rate_spacing`, `rate_limit_exceeded` | Too fast for the plan, or the number still has a long queue of messages to send. The node waits and tries again up to 3 times before it stops. |
 
 If Turbo Notify cannot be reached or does not answer in time, the message says so. For a send, check **Message > Get Many** with Direction **Sent** before you run it again, because the message may have gone out. All codes are listed in the [error reference](https://docs.turbonotify.com/en/reference/errors/).
 

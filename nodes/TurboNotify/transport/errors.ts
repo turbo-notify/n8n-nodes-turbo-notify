@@ -121,7 +121,7 @@ const KNOWN: Record<string, Described> = {
 	send_rate_spacing: {
 		message: 'Messages are going out faster than this number allows',
 		description:
-			'The plan sets a minimum gap between sends on one number. The node waits and tries again up to 3 times when the wait is 30 seconds or less. Add a Wait node or Loop Over Items with a pause between sends, or choose a plan with a shorter gap.',
+			'The number either sent less than the minimum gap of the plan ago or still has a long queue of messages waiting to leave. The node waits and tries again up to 3 times when the wait is 30 seconds or less. Add a Wait node or Loop Over Items with a pause between sends.',
 	},
 	reply_ratio_too_low: {
 		message: 'This number has sent much more than it has received',
