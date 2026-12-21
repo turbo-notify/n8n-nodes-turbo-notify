@@ -36,6 +36,18 @@ describe('a send that came too early waits and tries again', () => {
 		expect(error.failure).toEqual({ cause: 'rate-limited', retryAfterMs: 1000 });
 	});
 
+	it('never repeats a send refused by the media allowance', async () => {
+		const { error, request } = await withStatus(
+			429,
+			{ error: 'media_quota_exceeded' },
+			{ 'retry-after': '1296000' },
+		);
+		expect(request).toHaveBeenCalledTimes(1);
+		expect(error.failure).toMatchObject({ cause: 'quota-exhausted' });
+		expect(error.message).toContain('media_quota_exceeded');
+		expect(error.description).toMatch(/text messages can still be sent/);
+	});
+
 	it('never waits for a quota, which only resets with the cycle', async () => {
 		const { error, request } = await withStatus(
 			429,

@@ -109,6 +109,10 @@ const KNOWN: Record<string, Described> = {
 		message: "The number's message allowance is used up",
 		description: `The allowance resets when the billing cycle turns. To send more now, change the plan under Billing in the dashboard (${DASHBOARD}/billing). Retrying now gives the same answer.`,
 	},
+	media_quota_exceeded: {
+		message: "The number's media allowance is used up",
+		description: `The plan limits how many images, videos, audios, documents and stickers this number sends in a billing cycle, and text messages can still be sent. The allowance resets when the cycle turns. To send more media now, change the plan under Billing in the dashboard (${DASHBOARD}/billing). Retrying now gives the same answer.`,
+	},
 	contact_quota_exceeded: {
 		message: "The number's contact allowance is used up",
 		description: `Each number can message a limited number of different contacts in a billing cycle, and a contact already messaged in this cycle can still receive messages. The allowance resets when the cycle turns. To message more people now, change the plan under Billing in the dashboard (${DASHBOARD}/billing). Retrying now gives the same answer.`,
@@ -233,7 +237,11 @@ function describe(status: number | undefined, body: IDataObject, error: unknown)
 type Failure = NonNullable<NonNullable<ConstructorParameters<typeof NodeApiError>[2]>['failure']>;
 
 const THROTTLE_CODES = new Set([...RETRY_CODES, 'refresh_rate_limited', 'warmup_limit_exceeded']);
-const QUOTA_CODES = new Set(['messages_quota_exceeded', 'contact_quota_exceeded']);
+const QUOTA_CODES = new Set([
+	'messages_quota_exceeded',
+	'media_quota_exceeded',
+	'contact_quota_exceeded',
+]);
 const MISSING_CODES = new Set(['number_not_found', 'invalid_number_id']);
 
 /**
