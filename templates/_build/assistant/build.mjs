@@ -86,7 +86,7 @@ For people who book, chase and ask things by WhatsApp. You write a request in yo
 At autonomy L2 the first message after /ok and the replies inside the card leave on their own. Limits: the model can be wrong, and message text goes to your model provider.
 
 ### Setup
-1. Install the verified community node @turbo-notify/n8n-nodes-turbo-notify (tested with 1.5.19) and add your Turbo Notify API key.
+1. Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.
 2. Add an OpenAI credential, or swap the two model nodes for another chat model.
 3. Run the setup branch once, then edit Your settings.
 4. Publish. The run refuses to start while the samples remain.

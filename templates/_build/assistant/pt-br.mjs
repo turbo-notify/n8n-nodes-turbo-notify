@@ -44,7 +44,7 @@ Para quem marca, cobra e pergunta coisas pelo WhatsApp. Você escreve o pedido n
 Na autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas. Limites: o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.
 
 ### Configuração
-1. Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify (testado com a versão 1.5.19) e crie a credencial com a sua chave de API da Turbo Notify.
+1. Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.
 2. Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.
 3. Execute o ramo de preparação uma vez e edite Your settings.
 4. Publique. O fluxo se recusa a rodar enquanto houver exemplos.
