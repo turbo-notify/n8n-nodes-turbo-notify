@@ -249,7 +249,7 @@
 			"typeVersion": 1.2,
 			"position": [
 				0,
-				-576
+				480
 			]
 		},
 		{
@@ -590,7 +590,7 @@
 		{
 			"parameters": {
 				"mode": "runOnceForEachItem",
-				"jsCode": "const classify = function classify(n, settings) {\n\tconst digits = (value) => String(value || '').replace(/\\D/g, '');\n\tconst list = (value) => String(value || '').split(',').map(digits).filter(Boolean);\n\tconst messageTypes = ['message.received', 'message.replied', 'message.sent'];\n\tif (!messageTypes.includes(n.event_type)) return { role: 'ignore', why: 'not a message event' };\n\tif (n.group_id) return { role: 'ignore', why: 'group message' };\n\tconst from = digits(n.from_number);\n\tconst to = digits(n.to_number);\n\t// owner_phone receives the alerts, so a reply from it (for example /devolver) is the owner's, not a contact's.\n\tconst admins = [...list(settings.admin_phones), ...list(settings.owner_phone)];\n\tconst ignored = list(settings.ignore_phones);\n\tif (n.origin === 'native' && from && from === to) return { role: 'console', phone: '+' + from, why: '' };\n\tif (n.direction === 'outbound') {\n\t\tif (n.origin !== 'native') return { role: 'ignore', why: 'own message sent through the API' };\n\t\tif (!to) return { role: 'ignore', why: 'no recipient' };\n\t\tif (ignored.includes(to)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'takeover', phone: '+' + to, why: '' };\n\t}\n\tif (n.direction === 'inbound') {\n\t\tif (!from) return { role: 'ignore', why: 'no sender' };\n\t\tif (admins.includes(from)) return { role: 'admin', phone: '+' + from, why: '' };\n\t\tif (ignored.includes(from)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'contact', phone: '+' + from, why: '' };\n\t}\n\treturn { role: 'ignore', why: 'event not handled' };\n};\n\n// Decides who the event is from, by structured fields only: the owner is the device, never a name in a text.\nconst n = $('Loop over events').item.json;\nreturn { json: { ...n, ...classify(n, $('Your settings').first().json) } };\n"
+				"jsCode": "const classify = function classify(n, settings) {\n\tconst digits = (value) => String(value || '').replace(/\\D/g, '');\n\tconst list = (value) => String(value || '').split(',').map(digits).filter(Boolean);\n\tconst messageTypes = ['message.received', 'message.replied', 'message.sent'];\n\tif (!messageTypes.includes(n.event_type)) return { role: 'ignore', why: 'not a message event' };\n\tif (n.group_id) return { role: 'ignore', why: 'group message' };\n\tconst from = digits(n.from_number);\n\tconst to = digits(n.to_number);\n\t// owner_phone receives the alerts, so a reply from it (for example /handback) is the owner's, not a contact's.\n\tconst admins = [...list(settings.admin_phones), ...list(settings.owner_phone)];\n\tconst ignored = list(settings.ignore_phones);\n\tif (n.origin === 'native' && from && from === to) return { role: 'console', phone: '+' + from, why: '' };\n\tif (n.direction === 'outbound') {\n\t\tif (n.origin !== 'native') return { role: 'ignore', why: 'own message sent through the API' };\n\t\tif (!to) return { role: 'ignore', why: 'no recipient' };\n\t\tif (ignored.includes(to)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'takeover', phone: '+' + to, why: '' };\n\t}\n\tif (n.direction === 'inbound') {\n\t\tif (!from) return { role: 'ignore', why: 'no sender' };\n\t\tif (admins.includes(from)) return { role: 'admin', phone: '+' + from, why: '' };\n\t\tif (ignored.includes(from)) return { role: 'ignore', why: 'phone on the ignore list' };\n\t\treturn { role: 'contact', phone: '+' + from, why: '' };\n\t}\n\treturn { role: 'ignore', why: 'event not handled' };\n};\n\n// Decides who the event is from, by structured fields only: the owner is the device, never a name in a text.\nconst n = $('Loop over events').item.json;\nreturn { json: { ...n, ...classify(n, $('Your settings').first().json) } };\n"
 			},
 			"id": "8d62e955-c748-4add-8818-b1f782dceac1",
 			"name": "Classify the event",
@@ -1958,8 +1958,8 @@
 		},
 		{
 			"parameters": {
-				"content": "## 1. Intake and readiness\n\nTwo triggers feed one normalizer. The run stops, naming each setting, while the samples remain.",
-				"height": 664,
+				"content": "## 1. Intake and readiness\n\nMessages and a 15 minute clock start here. The run stops while the samples remain.",
+				"height": 940,
 				"width": 1760,
 				"color": 7
 			},
@@ -1969,14 +1969,14 @@
 			"typeVersion": 1,
 			"position": [
 				-50,
-				-290
+				-310
 			]
 		},
 		{
 			"parameters": {
 				"content": "## Clock, every 15 minutes\n\nExpires old errands, drafts at most two nudges, releases messages held for the night.",
 				"height": 260,
-				"width": 2072,
+				"width": 824,
 				"color": 7
 			},
 			"id": "d76fdb36-ce4b-471a-87ca-001df3af58cb",
@@ -1984,7 +1984,7 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				-50,
+				1198,
 				-686
 			]
 		},
@@ -2055,7 +2055,7 @@
 		{
 			"parameters": {
 				"content": "## 6. Send\n\nThe only place a message reaches someone else. A failed send stays waiting on the errand.",
-				"height": 632,
+				"height": 682,
 				"width": 1136,
 				"color": 7
 			},
@@ -2065,7 +2065,7 @@
 			"typeVersion": 1,
 			"position": [
 				6814,
-				-258
+				-308
 			]
 		},
 		{
@@ -2134,9 +2134,9 @@
 		},
 		{
 			"parameters": {
-				"content": "## Instant trigger\n\nOff by default. It takes the one webhook address of your organization and needs Lone Wolf or higher. The polling trigger works on every plan.",
-				"height": 200,
-				"width": 260,
+				"content": "## Instant trigger\n\nOff by default. Needs Lone Wolf or higher; polling works on every plan.",
+				"height": 380,
+				"width": 280,
 				"color": 3
 			},
 			"id": "f10a4f03-3d7f-4ff9-85c7-b9cf2a7ca957",
@@ -2144,15 +2144,15 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				0,
+				-30,
 				-220
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Only send node to others\n\nAt L0 and L1 nothing reaches a counterpart before you typed /send or /say in your own chat. At L2 the first message after /ok, replies and nudges inside the card leave on their own.",
-				"height": 200,
-				"width": 260,
+				"content": "## Only send to others\n\nBelow L2 nothing leaves before you type /send or /say.",
+				"height": 380,
+				"width": 300,
 				"color": 3
 			},
 			"id": "75f539df-fd01-4dd0-87a3-8da185acdfab",
@@ -2160,13 +2160,13 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				7488,
+				7388,
 				-188
 			]
 		},
 		{
 			"parameters": {
-				"content": "# WhatsApp personal assistant, errands with owner approval\n\nAsk your assistant on WhatsApp to deal with a business or a person for you, and approve every message before it leaves. Built on the nodes of @turbo-notify/n8n-nodes-turbo-notify (tested with 1.5.17).\n\n### How it works\n1. You write a request in your own chat on WhatsApp, in plain words.\n2. An agent proposes a card: who, what you want, what it may share. Code checks it and saves a draft.\n3. You send /ok with the code. A writer with no tools drafts the first message.\n4. You send /send. Only then does it reach the other person (unless you chose autonomy L2, which also sends the first message after /ok). Every reply they write goes through the same loop.\n5. A clock expires old errands, nudges twice at most and holds messages for the night.\n\n### Setup\n1. Add the credential: your Turbo Notify API key.\n2. Add an OpenAI credential, or swap the two model nodes for any chat model.\n3. Run the setup branch once, then edit Your settings.\n4. Publish. The run refuses to start while the samples remain.\n\n### Customization\nChange the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source (calendar, contacts). Plans: the Polling Trigger works on every plan.",
+				"content": "# WhatsApp personal assistant, errands with owner approval\n\n### How it works\nFor people who book, chase and ask things by WhatsApp. You write a request in your own chat, in plain words. An agent turns it into a card: who, what you want and what it may share. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person. Replies go through the same loop until the errand is done, and a clock expires old errands, nudges twice at most and holds messages at night.\n\nAt autonomy L2 the first message after /ok and the replies inside the card leave on their own. Limits: the model can be wrong, and message text goes to your model provider.\n\n### Setup\n1. Install the verified community node @turbo-notify/n8n-nodes-turbo-notify (tested with 1.5.19) and add your Turbo Notify API key.\n2. Add an OpenAI credential, or swap the two model nodes for another chat model.\n3. Run the setup branch once, then edit Your settings.\n4. Publish. The run refuses to start while the samples remain.\n\n### Customization\nChange the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.",
 				"height": 760,
 				"width": 560,
 				"color": 1

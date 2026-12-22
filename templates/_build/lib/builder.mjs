@@ -163,11 +163,11 @@ export class Workflow {
 		return this.addSticky('Overview', markdown, { x: left - width - 120, y: top - 100, width, height, color: STICKY.yellow });
 	}
 
-	/** A red warning drawn over ONE node. */
-	warning(name, markdown, { width = 260, height = 200, dx = -80 } = {}) {
+	/** A red warning above ONE node, or with `cover` drawn over it (the node sits in the lower part of the note). */
+	warning(name, markdown, { width = 260, height = 200, dx = -80, cover = false } = {}) {
 		const node = this.nodes.get(name);
 		if (!node) throw new Error(`warning: no node named "${name}"`);
-		return this.addSticky(`Warning: ${name}`, markdown, { x: node.position[0] + dx, y: node.position[1] - height - 20, width, height, color: STICKY.red });
+		return this.addSticky(`Warning: ${name}`, markdown, { x: node.position[0] + dx, y: cover ? node.position[1] - height + NODE_BOX.height + 60 : node.position[1] - height - 20, width, height, color: STICKY.red });
 	}
 
 	addSticky(name, content, { x, y, width, height, color }) {

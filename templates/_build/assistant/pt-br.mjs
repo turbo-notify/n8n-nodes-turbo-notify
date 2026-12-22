@@ -38,29 +38,25 @@ const SETTING_NOTES = {
 
 const OVERVIEW = `# Assistente pessoal no WhatsApp: tarefas com a sua aprovação
 
-No WhatsApp, peça ao seu assistente para resolver algo com uma empresa ou uma pessoa e aprove cada mensagem antes de ela sair. Feito com os nós de @turbo-notify/n8n-nodes-turbo-notify (testado com a versão 1.5.19).
-
 ### Como funciona
-1. Você escreve o pedido, com as suas palavras, na sua própria conversa do WhatsApp.
-2. Um agente propõe uma ficha: quem, o que você quer e o que pode contar. O código confere e salva um rascunho.
-3. Você envia /aprovar com o código. Um redator sem ferramentas escreve a primeira mensagem.
-4. Você envia /enviar. Só então ela chega à outra pessoa (a não ser com a autonomia L2, que envia a primeira mensagem logo após /aprovar). Cada resposta passa pelo mesmo ciclo.
-5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.
+Para quem marca, cobra e pergunta coisas pelo WhatsApp. Você escreve o pedido na sua própria conversa, com as suas palavras. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa. As respostas passam pelo mesmo ciclo até a tarefa terminar, e um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.
+
+Na autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas. Limites: o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.
 
 ### Configuração
-1. Crie a credencial com a sua chave de API da Turbo Notify.
+1. Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify (testado com a versão 1.5.19) e crie a credencial com a sua chave de API da Turbo Notify.
 2. Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.
 3. Execute o ramo de preparação uma vez e edite Your settings.
 4. Publique. O fluxo se recusa a rodar enquanto houver exemplos.
 
 ### Personalização
-Mude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura (agenda, contatos). Planos: o Polling Trigger funciona em todos.`;
+Mude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.`;
 
 const note = (title, text) => `## ${title}\n\n${text}`;
 
 const NOTES = {
 	Overview: { content: OVERVIEW, height: 880 },
-	'Section: 1. Intake and readiness': note('1. Entrada e conferência', 'Dois gatilhos alimentam um normalizador. A execução para, citando cada ajuste, enquanto houver exemplos.'),
+	'Section: 1. Intake and readiness': note('1. Entrada e conferência', 'Mensagens e um relógio de 15 minutos começam aqui. A execução para enquanto houver exemplos.'),
 	'Section: Clock, every 15 minutes': note('Relógio, a cada 15 minutos', 'Encerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.'),
 	'Section: 2. Each event once': note('2. Cada evento uma vez', 'Um item por vez. Um evento repetido é descartado e a classificação usa os campos, nunca o texto.'),
 	'Section: 3. Decide': note('3. Decidir', 'O código lê as tarefas e dá UMA ação: propor uma ficha, escrever uma mensagem ou um efeito já decidido.'),
@@ -71,8 +67,8 @@ const NOTES = {
 	'Section: 8. Accounting': note('8. Conferência', 'Uma falha de envio derruba a execução, para o seu fluxo de erro ver.'),
 	'Section: Setup, run once': note('Preparação, execute uma vez', 'Cria as três tabelas. Pode rodar duas vezes.'),
 	'Section: Nightly cleanup': note('Limpeza noturna', 'Esquece eventos após 72 horas e tarefas 30 dias depois do prazo.'),
-	'Warning: WhatsApp message (instant)': note('Gatilho instantâneo', 'Vem desligado. Usa o único webhook da sua organização e exige o plano Lone Wolf. A consulta periódica funciona em todos.'),
-	'Warning: Send to the counterpart': note('Único envio a terceiros', 'Em L0 e L1 nada chega à outra pessoa antes de você digitar /enviar ou /dizer na sua conversa. Em L2, a primeira mensagem após /aprovar, as respostas e os lembretes dentro da ficha saem sozinhos.'),
+	'Warning: WhatsApp message (instant)': note('Gatilho instantâneo', 'Vem desligado. Exige o plano Lone Wolf; a consulta periódica funciona em todos.'),
+	'Warning: Send to the counterpart': note('Único envio a terceiros', 'Abaixo de L2, nada sai antes de você digitar /enviar ou /dizer.'),
 };
 
 const FIELDS = {

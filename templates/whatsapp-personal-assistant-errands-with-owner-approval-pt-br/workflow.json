@@ -249,7 +249,7 @@
 			"typeVersion": 1.2,
 			"position": [
 				0,
-				-576
+				480
 			]
 		},
 		{
@@ -1958,8 +1958,8 @@
 		},
 		{
 			"parameters": {
-				"content": "## 1. Entrada e conferência\n\nDois gatilhos alimentam um normalizador. A execução para, citando cada ajuste, enquanto houver exemplos.",
-				"height": 664,
+				"content": "## 1. Entrada e conferência\n\nMensagens e um relógio de 15 minutos começam aqui. A execução para enquanto houver exemplos.",
+				"height": 940,
 				"width": 1760,
 				"color": 7
 			},
@@ -1969,14 +1969,14 @@
 			"typeVersion": 1,
 			"position": [
 				-50,
-				-290
+				-310
 			]
 		},
 		{
 			"parameters": {
 				"content": "## Relógio, a cada 15 minutos\n\nEncerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.",
 				"height": 260,
-				"width": 2072,
+				"width": 824,
 				"color": 7
 			},
 			"id": "032dff0a-f707-4b28-8edd-5f82f558ada9",
@@ -1984,7 +1984,7 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				-50,
+				1198,
 				-686
 			]
 		},
@@ -2055,7 +2055,7 @@
 		{
 			"parameters": {
 				"content": "## 6. Enviar\n\nÚnico ponto em que algo chega a outra pessoa. Um envio que falha fica aguardando na tarefa.",
-				"height": 632,
+				"height": 682,
 				"width": 1136,
 				"color": 7
 			},
@@ -2065,7 +2065,7 @@
 			"typeVersion": 1,
 			"position": [
 				6814,
-				-258
+				-308
 			]
 		},
 		{
@@ -2134,9 +2134,9 @@
 		},
 		{
 			"parameters": {
-				"content": "## Gatilho instantâneo\n\nVem desligado. Usa o único webhook da sua organização e exige o plano Lone Wolf. A consulta periódica funciona em todos.",
-				"height": 200,
-				"width": 260,
+				"content": "## Gatilho instantâneo\n\nVem desligado. Exige o plano Lone Wolf; a consulta periódica funciona em todos.",
+				"height": 380,
+				"width": 280,
 				"color": 3
 			},
 			"id": "7c01a205-f15c-4ba0-85cb-bd4d7f203cad",
@@ -2144,15 +2144,15 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				0,
+				-30,
 				-220
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Único envio a terceiros\n\nEm L0 e L1 nada chega à outra pessoa antes de você digitar /enviar ou /dizer na sua conversa. Em L2, a primeira mensagem após /aprovar, as respostas e os lembretes dentro da ficha saem sozinhos.",
-				"height": 200,
-				"width": 260,
+				"content": "## Único envio a terceiros\n\nAbaixo de L2, nada sai antes de você digitar /enviar ou /dizer.",
+				"height": 380,
+				"width": 300,
 				"color": 3
 			},
 			"id": "ed9efe2e-ef59-4f55-8fc3-3eb07edbaf9f",
@@ -2160,13 +2160,13 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				7488,
+				7388,
 				-188
 			]
 		},
 		{
 			"parameters": {
-				"content": "# Assistente pessoal no WhatsApp: tarefas com a sua aprovação\n\nNo WhatsApp, peça ao seu assistente para resolver algo com uma empresa ou uma pessoa e aprove cada mensagem antes de ela sair. Feito com os nós de @turbo-notify/n8n-nodes-turbo-notify (testado com a versão 1.5.19).\n\n### Como funciona\n1. Você escreve o pedido, com as suas palavras, na sua própria conversa do WhatsApp.\n2. Um agente propõe uma ficha: quem, o que você quer e o que pode contar. O código confere e salva um rascunho.\n3. Você envia /aprovar com o código. Um redator sem ferramentas escreve a primeira mensagem.\n4. Você envia /enviar. Só então ela chega à outra pessoa (a não ser com a autonomia L2, que envia a primeira mensagem logo após /aprovar). Cada resposta passa pelo mesmo ciclo.\n5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.\n\n### Configuração\n1. Crie a credencial com a sua chave de API da Turbo Notify.\n2. Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.\n3. Execute o ramo de preparação uma vez e edite Your settings.\n4. Publique. O fluxo se recusa a rodar enquanto houver exemplos.\n\n### Personalização\nMude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura (agenda, contatos). Planos: o Polling Trigger funciona em todos.",
+				"content": "# Assistente pessoal no WhatsApp: tarefas com a sua aprovação\n\n### Como funciona\nPara quem marca, cobra e pergunta coisas pelo WhatsApp. Você escreve o pedido na sua própria conversa, com as suas palavras. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa. As respostas passam pelo mesmo ciclo até a tarefa terminar, e um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.\n\nNa autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas. Limites: o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.\n\n### Configuração\n1. Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify (testado com a versão 1.5.19) e crie a credencial com a sua chave de API da Turbo Notify.\n2. Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.\n3. Execute o ramo de preparação uma vez e edite Your settings.\n4. Publique. O fluxo se recusa a rodar enquanto houver exemplos.\n\n### Personalização\nMude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.",
 				"height": 880,
 				"width": 560,
 				"color": 1

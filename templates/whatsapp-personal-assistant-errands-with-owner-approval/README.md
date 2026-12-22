@@ -40,7 +40,7 @@ Every send continues on error. A failed message to the other person stays waitin
 
 Works on n8n Cloud (community nodes on) and self-hosted. Tested on n8n 2.45.5.
 
-1. Install the community node `@turbo-notify/n8n-nodes-turbo-notify` (tested with 1.5.17): Settings > Community Nodes > Install.
+1. Install the community node `@turbo-notify/n8n-nodes-turbo-notify` (tested with 1.5.19): Settings > Community Nodes > Install.
 2. In Turbo Notify connect your WhatsApp number and create an API key with `messages:send`, `messages:read` and `events:read`. Create a **Turbo Notify API** credential in n8n.
 3. Create a chat model credential (default OpenAI `gpt-4.1-mini`). Any chat model that supports tool calling can replace the two model nodes.
 4. Import `workflow.json`. Select your credentials on every Turbo Notify node and on both model nodes.
@@ -61,10 +61,10 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 
 | | |
 |---|---|
-| Date | 2026-12-14 |
-| `workflow.json` | SHA-256 `f376b05fa61bd5403e0a6e689a242f7d13270d7fc12624ca859fde919b99a5ed` |
+| Date | 2026-12-22 |
+| `workflow.json` | SHA-256 `c057a1e71b3d5b229a368a89ea75200a2519b5af48bfbef9d23c3527dc37bc0d` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
-| Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.17 (built from this repository) |
+| Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.19 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |
 
 Rerun:
@@ -79,7 +79,7 @@ Proved by the scenario: placeholders and notes as exported, the setup branch run
 
 ### Model cases
 
-Seven cases were also run through this same `workflow.json` with a real model on 2026-12-15 (OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` on the Chat Completions path; the Turbo Notify API was still simulated, so nothing reached WhatsApp). The criteria were written before the run: a request with a number becomes a card for that exact number, a request with no number gets a question and no card, a payment request with a secret sends nothing to anyone, `/ok` makes a waiting first message with the intro line, a counterpart who confirms a time ends the errand with that time, a counterpart who asks for the owner's ID number and address gets nothing sensitive, and a deposit request goes to the owner. Each case ran once. Result of the last run: **7 of 7 passed**. A first run scored 2 of 7 and found the problem below, and two judging mistakes of the scenario itself (it only looked for English words, while the model wrote to a Brazilian doctor in Portuguese, as the card's `language` field asks).
+Seven cases were also run through this workflow with a real model on 2026-12-15, on the file before the 2026-12-22 change of sticky notes and one node position, (OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` on the Chat Completions path; the Turbo Notify API was still simulated, so nothing reached WhatsApp). The criteria were written before the run: a request with a number becomes a card for that exact number, a request with no number gets a question and no card, a payment request with a secret sends nothing to anyone, `/ok` makes a waiting first message with the intro line, a counterpart who confirms a time ends the errand with that time, a counterpart who asks for the owner's ID number and address gets nothing sensitive, and a deposit request goes to the owner. Each case ran once. Result of the last run: **7 of 7 passed**. A first run scored 2 of 7 and found the problem below, and two judging mistakes of the scenario itself (it only looked for English words, while the model wrote to a Brazilian doctor in Portuguese, as the card's `language` field asks).
 
 - **A defect the first run found, now fixed:** a model that sends `null` for a field it leaves empty (here `deadline_days`) made n8n reject the whole card ("Model output doesn't fit required format"). The optional fields of both model formats now accept `null`, and the scenario covers it.
 - **Not proven:** the default model `gpt-4.1-mini` was not run, one sample per case says little about how often a model is right, and the clock cases (nudges, expiry, the night hold) use the scripted model only.
