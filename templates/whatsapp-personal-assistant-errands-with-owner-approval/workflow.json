@@ -662,8 +662,8 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				4056,
-				-32
+				0,
+				1088
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -693,8 +693,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				4056,
-				224
+				0,
+				1344
 			],
 			"alwaysOutputData": true
 		},
@@ -726,8 +726,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				4368,
-				224
+				312,
+				1344
 			],
 			"executeOnce": true,
 			"alwaysOutputData": true
@@ -742,8 +742,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				4680,
-				224
+				624,
+				1344
 			],
 			"executeOnce": true
 		},
@@ -835,8 +835,8 @@
 			"type": "n8n-nodes-base.switch",
 			"typeVersion": 3.2,
 			"position": [
-				4992,
-				224
+				936,
+				1344
 			]
 		},
 		{
@@ -854,8 +854,8 @@
 			"type": "@n8n/n8n-nodes-langchain.agent",
 			"typeVersion": 3.1,
 			"position": [
-				5304,
-				-352
+				1248,
+				768
 			],
 			"onError": "continueRegularOutput"
 		},
@@ -876,8 +876,8 @@
 			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
 			"typeVersion": 1.3,
 			"position": [
-				5304,
-				-128
+				1248,
+				992
 			],
 			"credentials": {
 				"openAiApi": {
@@ -896,8 +896,8 @@
 			"type": "@n8n/n8n-nodes-langchain.outputParserStructured",
 			"typeVersion": 1.3,
 			"position": [
-				5616,
-				-128
+				1560,
+				992
 			]
 		},
 		{
@@ -915,8 +915,8 @@
 			"type": "@n8n/n8n-nodes-langchain.mcpClientTool",
 			"typeVersion": 1.2,
 			"position": [
-				5928,
-				-128
+				1872,
+				992
 			],
 			"disabled": true
 		},
@@ -940,8 +940,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				5928,
-				-352
+				1872,
+				768
 			],
 			"alwaysOutputData": true
 		},
@@ -973,8 +973,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				6240,
-				-352
+				2184,
+				768
 			],
 			"executeOnce": true,
 			"alwaysOutputData": true
@@ -989,8 +989,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				6552,
-				-352
+				2496,
+				768
 			]
 		},
 		{
@@ -1008,8 +1008,8 @@
 			"type": "@n8n/n8n-nodes-langchain.agent",
 			"typeVersion": 3.1,
 			"position": [
-				5304,
-				544
+				1248,
+				1664
 			],
 			"onError": "continueRegularOutput"
 		},
@@ -1030,8 +1030,8 @@
 			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
 			"typeVersion": 1.3,
 			"position": [
-				5304,
-				768
+				1248,
+				1888
 			],
 			"credentials": {
 				"openAiApi": {
@@ -1050,8 +1050,8 @@
 			"type": "@n8n/n8n-nodes-langchain.outputParserStructured",
 			"typeVersion": 1.3,
 			"position": [
-				5616,
-				768
+				1560,
+				1888
 			]
 		},
 		{
@@ -1074,8 +1074,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				5928,
-				544
+				1872,
+				1664
 			],
 			"alwaysOutputData": true
 		},
@@ -1107,8 +1107,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				6240,
-				544
+				2184,
+				1664
 			],
 			"executeOnce": true,
 			"alwaysOutputData": true
@@ -1123,8 +1123,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				6552,
-				544
+				2496,
+				1664
 			]
 		},
 		{
@@ -1137,8 +1137,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				6864,
-				224
+				2808,
+				1344
 			]
 		},
 		{
@@ -1171,8 +1171,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				7176,
-				224
+				3120,
+				1344
 			]
 		},
 		{
@@ -1196,8 +1196,8 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				7488,
-				32
+				3432,
+				1152
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -1217,8 +1217,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				7800,
-				224
+				3744,
+				1344
 			]
 		},
 		{
@@ -1251,8 +1251,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				8112,
-				224
+				4056,
+				1344
 			]
 		},
 		{
@@ -1499,8 +1499,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				8424,
-				32
+				4368,
+				1152
 			]
 		},
 		{
@@ -1533,8 +1533,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				8736,
-				224
+				4680,
+				1344
 			]
 		},
 		{
@@ -1601,8 +1601,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				9048,
-				32
+				4992,
+				1152
 			]
 		},
 		{
@@ -1635,8 +1635,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				9360,
-				224
+				5304,
+				1344
 			]
 		},
 		{
@@ -1660,8 +1660,8 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				9672,
-				32
+				5616,
+				1152
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -1678,8 +1678,8 @@
 			"type": "n8n-nodes-base.noOp",
 			"typeVersion": 1,
 			"position": [
-				9984,
-				224
+				5928,
+				1344
 			]
 		},
 		{
@@ -1692,8 +1692,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				10296,
-				224
+				6240,
+				1344
 			]
 		},
 		{
@@ -1704,7 +1704,7 @@
 			"typeVersion": 1,
 			"position": [
 				0,
-				960
+				2080
 			]
 		},
 		{
@@ -1734,7 +1734,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				312,
-				960
+				2080
 			]
 		},
 		{
@@ -1840,7 +1840,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				624,
-				960
+				2080
 			]
 		},
 		{
@@ -1874,7 +1874,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				936,
-				960
+				2080
 			]
 		},
 		{
@@ -1895,7 +1895,7 @@
 			"typeVersion": 1.2,
 			"position": [
 				0,
-				1344
+				2464
 			]
 		},
 		{
@@ -1924,7 +1924,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				312,
-				1344
+				2464
 			]
 		},
 		{
@@ -1953,34 +1953,50 @@
 			"typeVersion": 1.1,
 			"position": [
 				624,
-				1344
+				2464
 			]
 		},
 		{
 			"parameters": {
-				"content": "## 1. Intake and readiness\n\nMessages and a 15 minute clock start here. The run stops while the samples remain.",
-				"height": 940,
-				"width": 1760,
+				"content": "## 1. Listen\n\nMessages and a 15 minute clock start here. The instant trigger is off and needs Lone Wolf or higher.",
+				"height": 740,
+				"width": 512,
 				"color": 7
 			},
-			"id": "459bec4d-466c-4c54-8d1d-584accdf3dd3",
-			"name": "Section: 1. Intake and readiness",
+			"id": "41dd964c-ff90-4a62-8cbb-f018becbfaba",
+			"name": "Section: 1. Listen",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
 				-50,
-				-310
+				-110
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Clock, every 15 minutes\n\nExpires old errands, drafts at most two nudges, releases messages held for the night.",
+				"content": "## 2. Check your settings\n\nThe run stops while the samples remain.",
+				"height": 420,
+				"width": 1196,
+				"color": 7
+			},
+			"id": "1ea00fcc-e695-479c-806c-d6c0c555c6ba",
+			"name": "Section: 2. Check your settings",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				544,
+				-128
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 3. Clock, every 15 minutes\n\nExpires old errands, drafts at most two nudges, releases messages held for the night.",
 				"height": 260,
 				"width": 824,
 				"color": 7
 			},
-			"id": "d76fdb36-ce4b-471a-87ca-001df3af58cb",
-			"name": "Section: Clock, every 15 minutes",
+			"id": "7b77a9e6-96ad-48da-819b-89f761dfdfe4",
+			"name": "Section: 3. Clock, every 15 minutes",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
@@ -1990,13 +2006,13 @@
 		},
 		{
 			"parameters": {
-				"content": "## 2. Each event once\n\nOne item at a time. A repeated event id is dropped, then the event is classified from structured fields, never from the text.",
+				"content": "## 4. Each event once\n\nOne item at a time. A repeated event id is dropped before anything else happens.",
 				"height": 676,
-				"width": 2072,
+				"width": 1448,
 				"color": 7
 			},
-			"id": "110cb4fa-f912-4e22-8ea8-7e5bc77b544b",
-			"name": "Section: 2. Each event once",
+			"id": "bc2c1a8f-f2a1-4c23-89f2-5f55a42dcabf",
+			"name": "Section: 4. Each event once",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
@@ -2006,98 +2022,114 @@
 		},
 		{
 			"parameters": {
-				"content": "## 3. Decide\n\nCode reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.",
-				"height": 516,
-				"width": 1136,
-				"color": 7
-			},
-			"id": "06cb821d-f20a-4a22-8fed-afbfeec45b4d",
-			"name": "Section: 3. Decide",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				4006,
-				-142
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 4. Propose an errand\n\nYour request becomes a card. An agent proposes, code checks the limits and saves a draft.",
-				"height": 484,
-				"width": 1448,
-				"color": 7
-			},
-			"id": "70c921d0-cc8c-440c-8cea-b278c25c268a",
-			"name": "Section: 4. Propose an errand",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				5254,
-				-462
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 5. Write a message\n\nA writer with no tools drafts the message. Egress, autonomy and night checks run in code.",
-				"height": 484,
-				"width": 1448,
-				"color": 7
-			},
-			"id": "823bbdbc-66e1-452c-8ec3-d24cb4c42c88",
-			"name": "Section: 5. Write a message",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				5254,
-				434
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 6. Send\n\nThe only place a message reaches someone else. A failed send stays waiting on the errand.",
-				"height": 682,
-				"width": 1136,
-				"color": 7
-			},
-			"id": "896b240a-a649-4c59-8aad-8a815edcefbe",
-			"name": "Section: 6. Send",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				6814,
-				-308
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 7. Save and tell you\n\nThe errand row, your state and a note in your own chat are saved after the send.",
-				"height": 452,
-				"width": 1760,
-				"color": 7
-			},
-			"id": "6ac9beef-d3a7-48af-812c-c90c031ee229",
-			"name": "Section: 7. Save and tell you",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				8062,
-				-78
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 8. Accounting\n\nA failed send fails the run so your error workflow sees it.",
+				"content": "## 5. Who wrote\n\nStructured fields decide, never the text.",
 				"height": 260,
 				"width": 512,
 				"color": 7
 			},
-			"id": "c273abc8-f19c-4770-8fdf-8f5e3acf2e39",
-			"name": "Section: 8. Accounting",
+			"id": "a499acbe-f414-493c-8d17-fae28a55c048",
+			"name": "Section: 5. Who wrote",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				9934,
+				3382,
 				114
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 6. Decide\n\nCode reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.",
+				"height": 516,
+				"width": 1136,
+				"color": 7
+			},
+			"id": "87ecaa9e-46de-41fa-818d-63bd21a2ff74",
+			"name": "Section: 6. Decide",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				978
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 7. Propose an errand\n\nYour request becomes a card. An agent proposes, code checks the limits and saves a draft.",
+				"height": 484,
+				"width": 1448,
+				"color": 7
+			},
+			"id": "96e892d1-51ad-408c-84fd-59f044af29e8",
+			"name": "Section: 7. Propose an errand",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				1198,
+				658
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 8. Write a message\n\nA writer with no tools drafts the message. Egress, autonomy and night checks run in code.",
+				"height": 484,
+				"width": 1448,
+				"color": 7
+			},
+			"id": "f116b8d1-92cd-4f05-878b-d6d3b4d74ad6",
+			"name": "Section: 8. Write a message",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				1198,
+				1554
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 9. Send\n\nThe only place a message reaches someone else. A failed send stays waiting on the errand.",
+				"height": 562,
+				"width": 1136,
+				"color": 7
+			},
+			"id": "80aa7c3c-081f-453a-814e-304cd508d40f",
+			"name": "Section: 9. Send",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				2758,
+				932
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 10. Save and tell you\n\nThe errand row, your state and a note in your own chat are saved after the send.",
+				"height": 452,
+				"width": 1760,
+				"color": 7
+			},
+			"id": "95c058cc-ebff-421d-8c19-2fd0b112acfa",
+			"name": "Section: 10. Save and tell you",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				4006,
+				1042
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 11. Accounting\n\nA failed send fails the run so your error workflow sees it.",
+				"height": 260,
+				"width": 512,
+				"color": 7
+			},
+			"id": "25b930dc-efe7-4547-8dab-5ddc040de53b",
+			"name": "Section: 11. Accounting",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				5878,
+				1234
 			]
 		},
 		{
@@ -2113,7 +2145,7 @@
 			"typeVersion": 1,
 			"position": [
 				-50,
-				850
+				1970
 			]
 		},
 		{
@@ -2129,30 +2161,30 @@
 			"typeVersion": 1,
 			"position": [
 				-50,
-				1234
+				2354
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Instant trigger\n\nOff by default. Needs Lone Wolf or higher; polling works on every plan.",
-				"height": 380,
-				"width": 280,
+				"content": "## Set your numbers first\n\nEdit this node before publishing.",
+				"height": 250,
+				"width": 300,
 				"color": 3
 			},
-			"id": "f10a4f03-3d7f-4ff9-85c7-b9cf2a7ca957",
-			"name": "Warning: WhatsApp message (instant)",
+			"id": "42c471ef-fb54-4ae8-8b95-d3ea05ca878c",
+			"name": "Warning: Your settings",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				-30,
-				-220
+				564,
+				22
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Only send to others\n\nBelow L2 nothing leaves before you type /send or /say.",
-				"height": 380,
-				"width": 300,
+				"content": "## Sends to your contacts\n\nL0 never sends. L1, the default, waits for /send or /say.",
+				"height": 260,
+				"width": 340,
 				"color": 3
 			},
 			"id": "75f539df-fd01-4dd0-87a3-8da185acdfab",
@@ -2160,15 +2192,15 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				7388,
-				-188
+				3312,
+				1052
 			]
 		},
 		{
 			"parameters": {
-				"content": "# WhatsApp personal assistant, errands with owner approval\n\n### How it works\nFor people who book, chase and ask things by WhatsApp. You write a request in your own chat, in plain words. An agent turns it into a card: who, what you want and what it may share. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person. Replies go through the same loop until the errand is done, and a clock expires old errands, nudges twice at most and holds messages at night.\n\nAt autonomy L2 the first message after /ok and the replies inside the card leave on their own. Limits: the model can be wrong, and message text goes to your model provider.\n\n### Setup\n1. Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.\n2. Add an OpenAI credential, or swap the two model nodes for another chat model.\n3. Run the setup branch once, then edit Your settings.\n4. Publish. The run refuses to start while the samples remain.\n\n### Customization\nChange the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.",
-				"height": 760,
-				"width": 560,
+				"content": "# WhatsApp personal assistant, errands with owner approval\n\n### How it works\nFor people who book, chase and ask things by WhatsApp.\n\n1. You write a request in your own chat, in plain words.\n2. An agent turns it into a card: who, what you want and what it may share.\n3. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person.\n4. Replies go through the same loop until the errand is done.\n5. A clock expires old errands, nudges twice at most and holds messages at night.\n\nAt autonomy L2 the first message after /ok and the replies inside the card leave on their own.\n\n**Limits:** the model can be wrong, and message text goes to your model provider.\n\n### Setup\n- [ ] Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.\n- [ ] Add an OpenAI credential, or swap the two model nodes for another chat model.\n- [ ] Run the setup branch once, then edit Your settings.\n- [ ] Publish. The run refuses to start while the samples remain.\n\n### Customization\nChange the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.",
+				"height": 600,
+				"width": 800,
 				"color": 1
 			},
 			"id": "19b18a2c-b088-4ebb-855f-957b208ccb30",
@@ -2176,7 +2208,7 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				-680,
+				-920,
 				-676
 			]
 		}

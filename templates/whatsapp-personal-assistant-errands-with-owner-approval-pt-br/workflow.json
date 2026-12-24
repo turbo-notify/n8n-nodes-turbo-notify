@@ -662,8 +662,8 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				4056,
-				-32
+				0,
+				1088
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -693,8 +693,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				4056,
-				224
+				0,
+				1344
 			],
 			"alwaysOutputData": true
 		},
@@ -726,8 +726,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				4368,
-				224
+				312,
+				1344
 			],
 			"executeOnce": true,
 			"alwaysOutputData": true
@@ -742,8 +742,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				4680,
-				224
+				624,
+				1344
 			],
 			"executeOnce": true
 		},
@@ -835,8 +835,8 @@
 			"type": "n8n-nodes-base.switch",
 			"typeVersion": 3.2,
 			"position": [
-				4992,
-				224
+				936,
+				1344
 			]
 		},
 		{
@@ -854,8 +854,8 @@
 			"type": "@n8n/n8n-nodes-langchain.agent",
 			"typeVersion": 3.1,
 			"position": [
-				5304,
-				-352
+				1248,
+				768
 			],
 			"onError": "continueRegularOutput"
 		},
@@ -876,8 +876,8 @@
 			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
 			"typeVersion": 1.3,
 			"position": [
-				5304,
-				-128
+				1248,
+				992
 			],
 			"credentials": {
 				"openAiApi": {
@@ -896,8 +896,8 @@
 			"type": "@n8n/n8n-nodes-langchain.outputParserStructured",
 			"typeVersion": 1.3,
 			"position": [
-				5616,
-				-128
+				1560,
+				992
 			]
 		},
 		{
@@ -915,8 +915,8 @@
 			"type": "@n8n/n8n-nodes-langchain.mcpClientTool",
 			"typeVersion": 1.2,
 			"position": [
-				5928,
-				-128
+				1872,
+				992
 			],
 			"disabled": true
 		},
@@ -940,8 +940,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				5928,
-				-352
+				1872,
+				768
 			],
 			"alwaysOutputData": true
 		},
@@ -973,8 +973,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				6240,
-				-352
+				2184,
+				768
 			],
 			"executeOnce": true,
 			"alwaysOutputData": true
@@ -989,8 +989,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				6552,
-				-352
+				2496,
+				768
 			]
 		},
 		{
@@ -1008,8 +1008,8 @@
 			"type": "@n8n/n8n-nodes-langchain.agent",
 			"typeVersion": 3.1,
 			"position": [
-				5304,
-				544
+				1248,
+				1664
 			],
 			"onError": "continueRegularOutput"
 		},
@@ -1030,8 +1030,8 @@
 			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
 			"typeVersion": 1.3,
 			"position": [
-				5304,
-				768
+				1248,
+				1888
 			],
 			"credentials": {
 				"openAiApi": {
@@ -1050,8 +1050,8 @@
 			"type": "@n8n/n8n-nodes-langchain.outputParserStructured",
 			"typeVersion": 1.3,
 			"position": [
-				5616,
-				768
+				1560,
+				1888
 			]
 		},
 		{
@@ -1074,8 +1074,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				5928,
-				544
+				1872,
+				1664
 			],
 			"alwaysOutputData": true
 		},
@@ -1107,8 +1107,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				6240,
-				544
+				2184,
+				1664
 			],
 			"executeOnce": true,
 			"alwaysOutputData": true
@@ -1123,8 +1123,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				6552,
-				544
+				2496,
+				1664
 			]
 		},
 		{
@@ -1137,8 +1137,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				6864,
-				224
+				2808,
+				1344
 			]
 		},
 		{
@@ -1171,8 +1171,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				7176,
-				224
+				3120,
+				1344
 			]
 		},
 		{
@@ -1196,8 +1196,8 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				7488,
-				32
+				3432,
+				1152
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -1217,8 +1217,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				7800,
-				224
+				3744,
+				1344
 			]
 		},
 		{
@@ -1251,8 +1251,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				8112,
-				224
+				4056,
+				1344
 			]
 		},
 		{
@@ -1499,8 +1499,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				8424,
-				32
+				4368,
+				1152
 			]
 		},
 		{
@@ -1533,8 +1533,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				8736,
-				224
+				4680,
+				1344
 			]
 		},
 		{
@@ -1601,8 +1601,8 @@
 			"type": "n8n-nodes-base.dataTable",
 			"typeVersion": 1.1,
 			"position": [
-				9048,
-				32
+				4992,
+				1152
 			]
 		},
 		{
@@ -1635,8 +1635,8 @@
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
 			"position": [
-				9360,
-				224
+				5304,
+				1344
 			]
 		},
 		{
@@ -1660,8 +1660,8 @@
 			"type": "@turbo-notify/n8n-nodes-turbo-notify.turboNotify",
 			"typeVersion": 1,
 			"position": [
-				9672,
-				32
+				5616,
+				1152
 			],
 			"onError": "continueRegularOutput",
 			"credentials": {
@@ -1678,8 +1678,8 @@
 			"type": "n8n-nodes-base.noOp",
 			"typeVersion": 1,
 			"position": [
-				9984,
-				224
+				5928,
+				1344
 			]
 		},
 		{
@@ -1692,8 +1692,8 @@
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [
-				10296,
-				224
+				6240,
+				1344
 			]
 		},
 		{
@@ -1704,7 +1704,7 @@
 			"typeVersion": 1,
 			"position": [
 				0,
-				960
+				2080
 			]
 		},
 		{
@@ -1734,7 +1734,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				312,
-				960
+				2080
 			]
 		},
 		{
@@ -1840,7 +1840,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				624,
-				960
+				2080
 			]
 		},
 		{
@@ -1874,7 +1874,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				936,
-				960
+				2080
 			]
 		},
 		{
@@ -1895,7 +1895,7 @@
 			"typeVersion": 1.2,
 			"position": [
 				0,
-				1344
+				2464
 			]
 		},
 		{
@@ -1924,7 +1924,7 @@
 			"typeVersion": 1.1,
 			"position": [
 				312,
-				1344
+				2464
 			]
 		},
 		{
@@ -1953,34 +1953,50 @@
 			"typeVersion": 1.1,
 			"position": [
 				624,
-				1344
+				2464
 			]
 		},
 		{
 			"parameters": {
-				"content": "## 1. Entrada e conferência\n\nMensagens e um relógio de 15 minutos começam aqui. A execução para enquanto houver exemplos.",
-				"height": 940,
-				"width": 1760,
+				"content": "## 1. Escutar\n\nMensagens e um relógio de 15 minutos começam aqui. O gatilho instantâneo vem desligado e exige Lone Wolf ou superior.",
+				"height": 740,
+				"width": 512,
 				"color": 7
 			},
-			"id": "c864facb-daee-4e63-8828-ddc70e704dcd",
-			"name": "Section: 1. Intake and readiness",
+			"id": "343bef87-d5c4-4c93-8bcb-67b048adafbd",
+			"name": "Section: 1. Listen",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
 				-50,
-				-310
+				-110
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Relógio, a cada 15 minutos\n\nEncerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.",
+				"content": "## 2. Conferir os ajustes\n\nA execução para enquanto houver exemplos.",
+				"height": 420,
+				"width": 1196,
+				"color": 7
+			},
+			"id": "417dfef1-4d4b-45b3-83ff-085beb0e79db",
+			"name": "Section: 2. Check your settings",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				544,
+				-128
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 3. Relógio, a cada 15 minutos\n\nEncerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.",
 				"height": 260,
 				"width": 824,
 				"color": 7
 			},
-			"id": "032dff0a-f707-4b28-8edd-5f82f558ada9",
-			"name": "Section: Clock, every 15 minutes",
+			"id": "c767ab53-b46c-464f-8bc0-3ac592fb5f0a",
+			"name": "Section: 3. Clock, every 15 minutes",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
@@ -1990,13 +2006,13 @@
 		},
 		{
 			"parameters": {
-				"content": "## 2. Cada evento uma vez\n\nUm item por vez. Um evento repetido é descartado e a classificação usa os campos, nunca o texto.",
+				"content": "## 4. Cada evento uma vez\n\nUm item por vez. Um evento repetido é descartado antes de qualquer outra coisa.",
 				"height": 676,
-				"width": 2072,
+				"width": 1448,
 				"color": 7
 			},
-			"id": "424bf4fe-827a-4868-8426-deaacac156de",
-			"name": "Section: 2. Each event once",
+			"id": "a4cd3c3f-677b-416d-8fec-fbacafac729e",
+			"name": "Section: 4. Each event once",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
@@ -2006,98 +2022,114 @@
 		},
 		{
 			"parameters": {
-				"content": "## 3. Decidir\n\nO código lê as tarefas e dá UMA ação: propor uma ficha, escrever uma mensagem ou um efeito já decidido.",
-				"height": 516,
-				"width": 1136,
-				"color": 7
-			},
-			"id": "4cf867eb-48f1-4cdb-832a-aff5adfb116a",
-			"name": "Section: 3. Decide",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				4006,
-				-142
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 4. Propor uma tarefa\n\nSeu pedido vira uma ficha. Um agente propõe, o código confere os limites e salva um rascunho.",
-				"height": 484,
-				"width": 1448,
-				"color": 7
-			},
-			"id": "6ea672fa-bd59-4dd5-82ba-e8ba261dfdab",
-			"name": "Section: 4. Propose an errand",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				5254,
-				-462
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 5. Escrever a mensagem\n\nUm redator sem ferramentas faz o rascunho. Verificação, autonomia e noite rodam em código.",
-				"height": 484,
-				"width": 1448,
-				"color": 7
-			},
-			"id": "bb845f9a-830a-4b9d-890d-e946cab548d1",
-			"name": "Section: 5. Write a message",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				5254,
-				434
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 6. Enviar\n\nÚnico ponto em que algo chega a outra pessoa. Um envio que falha fica aguardando na tarefa.",
-				"height": 682,
-				"width": 1136,
-				"color": 7
-			},
-			"id": "943b6aa9-4bc4-42db-840f-c719e96fe2ce",
-			"name": "Section: 6. Send",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				6814,
-				-308
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 7. Salvar e avisar você\n\nA tarefa, o seu estado e um aviso na sua conversa são salvos depois do envio.",
-				"height": 452,
-				"width": 1760,
-				"color": 7
-			},
-			"id": "51a671bc-421d-4aad-8791-b0f97c59bb08",
-			"name": "Section: 7. Save and tell you",
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [
-				8062,
-				-78
-			]
-		},
-		{
-			"parameters": {
-				"content": "## 8. Conferência\n\nUma falha de envio derruba a execução, para o seu fluxo de erro ver.",
+				"content": "## 5. Quem escreveu\n\nOs campos decidem, nunca o texto.",
 				"height": 260,
 				"width": 512,
 				"color": 7
 			},
-			"id": "b70b977d-aa43-4bbf-89d6-37abdf0f31b3",
-			"name": "Section: 8. Accounting",
+			"id": "f717cbf0-e715-42db-8908-ff594bdbce97",
+			"name": "Section: 5. Who wrote",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				9934,
+				3382,
 				114
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 6. Decidir\n\nO código lê as tarefas e dá UMA ação: propor uma ficha, escrever uma mensagem ou um efeito já decidido.",
+				"height": 516,
+				"width": 1136,
+				"color": 7
+			},
+			"id": "2daa5fca-bc2f-437c-8df5-8cef1a3e2f57",
+			"name": "Section: 6. Decide",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				978
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 7. Propor uma tarefa\n\nSeu pedido vira uma ficha. Um agente propõe, o código confere os limites e salva um rascunho.",
+				"height": 484,
+				"width": 1448,
+				"color": 7
+			},
+			"id": "14ddd9a7-35b8-44e4-8ef4-87ed5d16f09c",
+			"name": "Section: 7. Propose an errand",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				1198,
+				658
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 8. Escrever a mensagem\n\nUm redator sem ferramentas faz o rascunho. Verificação, autonomia e noite rodam em código.",
+				"height": 484,
+				"width": 1448,
+				"color": 7
+			},
+			"id": "46d1b2b7-c0bd-4ea0-84a8-2fc7dee1b8f4",
+			"name": "Section: 8. Write a message",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				1198,
+				1554
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 9. Enviar\n\nÚnico ponto em que algo chega a outra pessoa. Um envio que falha fica aguardando na tarefa.",
+				"height": 562,
+				"width": 1136,
+				"color": 7
+			},
+			"id": "fc202fd1-4fb8-4e51-83a0-be058ecbaaf3",
+			"name": "Section: 9. Send",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				2758,
+				932
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 10. Salvar e avisar você\n\nA tarefa, o seu estado e um aviso na sua conversa são salvos depois do envio.",
+				"height": 452,
+				"width": 1760,
+				"color": 7
+			},
+			"id": "ed76d19c-3ddc-4e4e-8af9-fa044e448dad",
+			"name": "Section: 10. Save and tell you",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				4006,
+				1042
+			]
+		},
+		{
+			"parameters": {
+				"content": "## 11. Conferência\n\nUma falha de envio derruba a execução, para o seu fluxo de erro ver.",
+				"height": 260,
+				"width": 512,
+				"color": 7
+			},
+			"id": "72c483af-f0b0-4cb9-8c58-fa92a9ba63f4",
+			"name": "Section: 11. Accounting",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				5878,
+				1234
 			]
 		},
 		{
@@ -2113,7 +2145,7 @@
 			"typeVersion": 1,
 			"position": [
 				-50,
-				850
+				1970
 			]
 		},
 		{
@@ -2129,30 +2161,30 @@
 			"typeVersion": 1,
 			"position": [
 				-50,
-				1234
+				2354
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Gatilho instantâneo\n\nVem desligado. Exige o plano Lone Wolf; a consulta periódica funciona em todos.",
-				"height": 380,
-				"width": 280,
+				"content": "## Seus números primeiro\n\nEdite este nó antes de publicar.",
+				"height": 250,
+				"width": 300,
 				"color": 3
 			},
-			"id": "7c01a205-f15c-4ba0-85cb-bd4d7f203cad",
-			"name": "Warning: WhatsApp message (instant)",
+			"id": "bddad528-d90e-4d09-8adc-abdabd5c1c81",
+			"name": "Warning: Your settings",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				-30,
-				-220
+				564,
+				22
 			]
 		},
 		{
 			"parameters": {
-				"content": "## Único envio a terceiros\n\nAbaixo de L2, nada sai antes de você digitar /enviar ou /dizer.",
-				"height": 380,
-				"width": 300,
+				"content": "## Envia aos seus contatos\n\nL0 nunca envia. L1, o padrão, espera /enviar ou /dizer.",
+				"height": 260,
+				"width": 340,
 				"color": 3
 			},
 			"id": "ed9efe2e-ef59-4f55-8fc3-3eb07edbaf9f",
@@ -2160,15 +2192,15 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				7388,
-				-188
+				3312,
+				1052
 			]
 		},
 		{
 			"parameters": {
-				"content": "# Assistente pessoal no WhatsApp: tarefas com a sua aprovação\n\n### Como funciona\nPara quem marca, cobra e pergunta coisas pelo WhatsApp. Você escreve o pedido na sua própria conversa, com as suas palavras. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa. As respostas passam pelo mesmo ciclo até a tarefa terminar, e um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.\n\nNa autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas. Limites: o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.\n\n### Configuração\n1. Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.\n2. Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.\n3. Execute o ramo de preparação uma vez e edite Your settings.\n4. Publique. O fluxo se recusa a rodar enquanto houver exemplos.\n\n### Personalização\nMude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.",
-				"height": 880,
-				"width": 560,
+				"content": "# Assistente pessoal no WhatsApp: tarefas com a sua aprovação\n\n### Como funciona\nPara quem marca, cobra e pergunta coisas pelo WhatsApp.\n\n1. Você escreve o pedido na sua própria conversa, com as suas palavras.\n2. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar.\n3. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa.\n4. As respostas passam pelo mesmo ciclo até a tarefa terminar.\n5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.\n\nNa autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas.\n\n**Limites:** o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.\n\n### Configuração\n- [ ] Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.\n- [ ] Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.\n- [ ] Execute o ramo de preparação uma vez e edite Your settings.\n- [ ] Publique. O fluxo se recusa a rodar enquanto houver exemplos.\n\n### Personalização\nMude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.",
+				"height": 660,
+				"width": 800,
 				"color": 1
 			},
 			"id": "2e6e6ce6-e5c8-49e7-83f3-86bf361cecee",
@@ -2176,7 +2208,7 @@
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
 			"position": [
-				-680,
+				-920,
 				-676
 			]
 		}

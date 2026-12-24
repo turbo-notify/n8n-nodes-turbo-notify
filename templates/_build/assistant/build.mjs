@@ -81,18 +81,31 @@ const code = (names, body) => CONSTANTS + codeSource(embed(...names), body);
 const OVERVIEW = `# WhatsApp personal assistant, errands with owner approval
 
 ### How it works
-For people who book, chase and ask things by WhatsApp. You write a request in your own chat, in plain words. An agent turns it into a card: who, what you want and what it may share. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person. Replies go through the same loop until the errand is done, and a clock expires old errands, nudges twice at most and holds messages at night.
+For people who book, chase and ask things by WhatsApp.
 
-At autonomy L2 the first message after /ok and the replies inside the card leave on their own. Limits: the model can be wrong, and message text goes to your model provider.
+1. You write a request in your own chat, in plain words.
+2. An agent turns it into a card: who, what you want and what it may share.
+3. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person.
+4. Replies go through the same loop until the errand is done.
+5. A clock expires old errands, nudges twice at most and holds messages at night.
+
+At autonomy L2 the first message after /ok and the replies inside the card leave on their own.
+
+**Limits:** the model can be wrong, and message text goes to your model provider.
 
 ### Setup
-1. Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.
-2. Add an OpenAI credential, or swap the two model nodes for another chat model.
-3. Run the setup branch once, then edit Your settings.
-4. Publish. The run refuses to start while the samples remain.
+- [ ] Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.
+- [ ] Add an OpenAI credential, or swap the two model nodes for another chat model.
+- [ ] Run the setup branch once, then edit Your settings.
+- [ ] Publish. The run refuses to start while the samples remain.
 
 ### Customization
 Change the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.`;
+
+/** Canvas layout, in pixels: from this x on, a node moves to the second reading row; setup and cleanup go below both. */
+const SECOND_ROW_FROM = 4056;
+const UPKEEP_FROM = 800;
+const ROW_DROP = 1120;
 
 /** `locale` is `en` (the source) or `pt-br` (the same flow with what a person reads translated). */
 export function build(locale = 'en') {
@@ -389,28 +402,37 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.connect('Message for you?', 'Event done', { output: 1 });
 	wf.chain('Send to you', 'Event done', 'Account for the event', 'Loop over events');
 
+	/* ---------------------------------------------------------------- reading rows: intake to sorting on top, deciding to accounting below */
+	for (const node of wf.nodes.values()) {
+		const [x, y] = node.position;
+		if (x >= SECOND_ROW_FROM) node.position = [x - SECOND_ROW_FROM, y + ROW_DROP];
+		else if (y >= UPKEEP_FROM) node.position = [x, y + ROW_DROP];
+	}
+
 	/* ---------------------------------------------------------------- notes on the canvas */
-	wf.section('1. Intake and readiness', ['Messages and a 15 minute clock start here. The run stops while the samples remain.'], ['WhatsApp message (instant)', 'Poll new WhatsApp messages', 'Every 15 minutes', 'Normalize the event', 'Your settings', 'Check the settings', 'Is it the clock?', 'Hand over the events'], { titleSpace: 320 });
-	wf.section('Clock, every 15 minutes', ['Expires old errands, drafts at most two nudges, releases messages held for the night.'], ['Read the errands for the clock', 'Read the owner state for the clock', 'Run the clock']);
-	wf.section('2. Each event once', ['One item at a time. A repeated event id is dropped, then the event is classified from structured fields, never from the text.'], ['Fail the run if a send failed', 'Loop over events', 'Is it a clock item?', 'Read the errands for the item', 'Read the owner state for the item', 'Confirm the clock item', 'Was this event handled before?', 'Is it a repeat?', 'Remember the event', 'Classify the event', 'Route by role']);
-	wf.section('3. Decide', ['Code reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.'], ['Read the whole message', 'Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action']);
-	wf.section('4. Propose an errand', ['Your request becomes a card. An agent proposes, code checks the limits and saves a draft.'], ['Propose the errand', 'Proposal model', 'Card format', 'Other sources (MCP, read only)', 'Read the errands after the proposal', 'Read the owner state after the proposal', 'Make the card']);
-	wf.section('5. Write a message', ['A writer with no tools drafts the message. Egress, autonomy and night checks run in code.'], ['Write the message', 'Writer model', 'Message format', 'Read the errands after the draft', 'Read the owner state after the draft', 'Read the writer']);
-	wf.section('6. Send', ['The only place a message reaches someone else. A failed send stays waiting on the errand.'], ['Apply the effect', 'Message for the counterpart?', 'Send to the counterpart', 'Settle the result'], { titleSpace: 350 });
-	wf.section('7. Save and tell you', ['The errand row, your state and a note in your own chat are saved after the send.'], ['Errand to save?', 'Save the errand', 'State to save?', 'Save the owner state', 'Message for you?', 'Send to you']);
-	wf.section('8. Accounting', ['A failed send fails the run so your error workflow sees it.'], ['Event done', 'Account for the event']);
+	wf.section('1. Listen', ['Messages and a 15 minute clock start here. The instant trigger is off and needs Lone Wolf or higher.'], ['WhatsApp message (instant)', 'Poll new WhatsApp messages', 'Every 15 minutes', 'Normalize the event']);
+	wf.section('2. Check your settings', ['The run stops while the samples remain.'], ['Your settings', 'Check the settings', 'Is it the clock?', 'Hand over the events'], { pad: 80, titleSpace: 220 });
+	wf.section('3. Clock, every 15 minutes', ['Expires old errands, drafts at most two nudges, releases messages held for the night.'], ['Read the errands for the clock', 'Read the owner state for the clock', 'Run the clock']);
+	wf.section('4. Each event once', ['One item at a time. A repeated event id is dropped before anything else happens.'], ['Fail the run if a send failed', 'Loop over events', 'Is it a clock item?', 'Read the errands for the item', 'Read the owner state for the item', 'Confirm the clock item', 'Was this event handled before?', 'Is it a repeat?', 'Remember the event']);
+	wf.section('5. Who wrote', ['Structured fields decide, never the text.'], ['Classify the event', 'Route by role']);
+	wf.section('6. Decide', ['Code reads the errands and gives ONE action: propose a card, write a message, or an effect already decided.'], ['Read the whole message', 'Read the errands', 'Read the owner state', 'Decide what to do', 'Route the action']);
+	wf.section('7. Propose an errand', ['Your request becomes a card. An agent proposes, code checks the limits and saves a draft.'], ['Propose the errand', 'Proposal model', 'Card format', 'Other sources (MCP, read only)', 'Read the errands after the proposal', 'Read the owner state after the proposal', 'Make the card']);
+	wf.section('8. Write a message', ['A writer with no tools drafts the message. Egress, autonomy and night checks run in code.'], ['Write the message', 'Writer model', 'Message format', 'Read the errands after the draft', 'Read the owner state after the draft', 'Read the writer']);
+	wf.section('9. Send', ['The only place a message reaches someone else. A failed send stays waiting on the errand.'], ['Apply the effect', 'Message for the counterpart?', 'Send to the counterpart', 'Settle the result'], { titleSpace: 230 });
+	wf.section('10. Save and tell you', ['The errand row, your state and a note in your own chat are saved after the send.'], ['Errand to save?', 'Save the errand', 'State to save?', 'Save the owner state', 'Message for you?', 'Send to you']);
+	wf.section('11. Accounting', ['A failed send fails the run so your error workflow sees it.'], ['Event done', 'Account for the event']);
 	wf.section('Setup, run once', ['Creates the three tables. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the errands table', 'Create the owner_state table']);
 	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and errands 30 days after their deadline.'], ['Every night', 'Forget old event ids', 'Forget old errands']);
-	wf.warning('WhatsApp message (instant)', '## Instant trigger\n\nOff by default. Needs Lone Wolf or higher; polling works on every plan.', { cover: true, width: 280, height: 380, dx: -30 });
-	wf.warning('Send to the counterpart', '## Only send to others\n\nBelow L2 nothing leaves before you type /send or /say.', { cover: true, width: 300, height: 380, dx: -100 });
-	wf.overview(OVERVIEW);
+	wf.warning('Your settings', '## Set your numbers first\n\nEdit this node before publishing.', { cover: true, width: 300, height: 250, dx: -60 });
+	wf.warning('Send to the counterpart', '## Sends to your contacts\n\nL0 never sends. L1, the default, waits for /send or /say.', { cover: true, width: 340, height: 260, dx: -120 });
+	wf.overview(OVERVIEW, { width: 800, height: 600 });
 	return locale === 'en' ? wf : localize(wf, PT_BR);
 }
 
 /* One folder per language. TEST_DATE is the day of the last harness run. */
 const EDITIONS = [
-	{ locale: 'en', folder: OUT, template: 'README.template.md', date: '2026-12-22' },
-	{ locale: 'pt-br', folder: `${OUT}-pt-br`, template: 'README.template.pt-br.md', date: '2026-12-22' },
+	{ locale: 'en', folder: OUT, template: 'README.template.md', date: '2026-12-23' },
+	{ locale: 'pt-br', folder: `${OUT}-pt-br`, template: 'README.template.pt-br.md', date: '2026-12-23' },
 ];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

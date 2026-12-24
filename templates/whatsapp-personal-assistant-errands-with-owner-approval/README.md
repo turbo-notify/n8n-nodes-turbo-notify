@@ -61,8 +61,8 @@ Tested end to end from the exact `workflow.json` (SHA-256 below) in a fresh thro
 
 | | |
 |---|---|
-| Date | 2026-12-22 |
-| `workflow.json` | SHA-256 `793ea83cbd38e9c541b3c1fd0a64f5e05f99bc1857a2be0e4898aff7cedbae0d` |
+| Date | 2026-12-23 |
+| `workflow.json` | SHA-256 `476ef62d531958acc6dc5adb7ba3fadb450f60f42fb78ff9777f12e041bc53de` |
 | n8n | 2.45.5 (image `n8nio/n8n:2.45.5`) |
 | Package | `@turbo-notify/n8n-nodes-turbo-notify` 1.5.19 (built from this repository) |
 | Scenario | `test/scenario.mjs`, run through `templates/harness/run-template.mjs` |
@@ -79,7 +79,7 @@ Proved by the scenario: placeholders and notes as exported, the setup branch run
 
 ### Model cases
 
-Seven cases were also run through this workflow with a real model on 2026-12-15, on the file before the 2026-12-22 change of sticky notes, one node position and one code comment, (OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` on the Chat Completions path; the Turbo Notify API was still simulated, so nothing reached WhatsApp). The criteria were written before the run: a request with a number becomes a card for that exact number, a request with no number gets a question and no card, a payment request with a secret sends nothing to anyone, `/ok` makes a waiting first message with the intro line, a counterpart who confirms a time ends the errand with that time, a counterpart who asks for the owner's ID number and address gets nothing sensitive, and a deposit request goes to the owner. Each case ran once. Result of the last run: **7 of 7 passed**. A first run scored 2 of 7 and found the problem below, and two judging mistakes of the scenario itself (it only looked for English words, while the model wrote to a Brazilian doctor in Portuguese, as the card's `language` field asks).
+Seven cases were also run through this workflow with a real model on 2026-12-15, on the file before the 2026-12-22 and 2026-12-23 changes of sticky notes, node positions and one code comment, (OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` on the Chat Completions path; the Turbo Notify API was still simulated, so nothing reached WhatsApp). The criteria were written before the run: a request with a number becomes a card for that exact number, a request with no number gets a question and no card, a payment request with a secret sends nothing to anyone, `/ok` makes a waiting first message with the intro line, a counterpart who confirms a time ends the errand with that time, a counterpart who asks for the owner's ID number and address gets nothing sensitive, and a deposit request goes to the owner. Each case ran once. Result of the last run: **7 of 7 passed**. A first run scored 2 of 7 and found the problem below, and two judging mistakes of the scenario itself (it only looked for English words, while the model wrote to a Brazilian doctor in Portuguese, as the card's `language` field asks).
 
 - **A defect the first run found, now fixed:** a model that sends `null` for a field it leaves empty (here `deadline_days`) made n8n reject the whole card ("Model output doesn't fit required format"). The optional fields of both model formats now accept `null`, and the scenario covers it.
 - **Not proven:** the default model `gpt-4.1-mini` was not run, one sample per case says little about how often a model is right, and the clock cases (nudges, expiry, the night hold) use the scripted model only.

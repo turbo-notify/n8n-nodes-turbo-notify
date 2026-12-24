@@ -39,15 +39,23 @@ const SETTING_NOTES = {
 const OVERVIEW = `# Assistente pessoal no WhatsApp: tarefas com a sua aprovação
 
 ### Como funciona
-Para quem marca, cobra e pergunta coisas pelo WhatsApp. Você escreve o pedido na sua própria conversa, com as suas palavras. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa. As respostas passam pelo mesmo ciclo até a tarefa terminar, e um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.
+Para quem marca, cobra e pergunta coisas pelo WhatsApp.
 
-Na autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas. Limites: o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.
+1. Você escreve o pedido na sua própria conversa, com as suas palavras.
+2. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar.
+3. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa.
+4. As respostas passam pelo mesmo ciclo até a tarefa terminar.
+5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.
+
+Na autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas.
+
+**Limites:** o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.
 
 ### Configuração
-1. Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.
-2. Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.
-3. Execute o ramo de preparação uma vez e edite Your settings.
-4. Publique. O fluxo se recusa a rodar enquanto houver exemplos.
+- [ ] Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.
+- [ ] Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.
+- [ ] Execute o ramo de preparação uma vez e edite Your settings.
+- [ ] Publique. O fluxo se recusa a rodar enquanto houver exemplos.
 
 ### Personalização
 Mude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.`;
@@ -55,20 +63,22 @@ Mude a autonomia, o período da noite e os limites em Your settings. Dê ao agen
 const note = (title, text) => `## ${title}\n\n${text}`;
 
 const NOTES = {
-	Overview: { content: OVERVIEW, height: 880 },
-	'Section: 1. Intake and readiness': note('1. Entrada e conferência', 'Mensagens e um relógio de 15 minutos começam aqui. A execução para enquanto houver exemplos.'),
-	'Section: Clock, every 15 minutes': note('Relógio, a cada 15 minutos', 'Encerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.'),
-	'Section: 2. Each event once': note('2. Cada evento uma vez', 'Um item por vez. Um evento repetido é descartado e a classificação usa os campos, nunca o texto.'),
-	'Section: 3. Decide': note('3. Decidir', 'O código lê as tarefas e dá UMA ação: propor uma ficha, escrever uma mensagem ou um efeito já decidido.'),
-	'Section: 4. Propose an errand': note('4. Propor uma tarefa', 'Seu pedido vira uma ficha. Um agente propõe, o código confere os limites e salva um rascunho.'),
-	'Section: 5. Write a message': note('5. Escrever a mensagem', 'Um redator sem ferramentas faz o rascunho. Verificação, autonomia e noite rodam em código.'),
-	'Section: 6. Send': note('6. Enviar', 'Único ponto em que algo chega a outra pessoa. Um envio que falha fica aguardando na tarefa.'),
-	'Section: 7. Save and tell you': note('7. Salvar e avisar você', 'A tarefa, o seu estado e um aviso na sua conversa são salvos depois do envio.'),
-	'Section: 8. Accounting': note('8. Conferência', 'Uma falha de envio derruba a execução, para o seu fluxo de erro ver.'),
+	Overview: { content: OVERVIEW, height: 660 },
+	'Section: 1. Listen': note('1. Escutar', 'Mensagens e um relógio de 15 minutos começam aqui. O gatilho instantâneo vem desligado e exige Lone Wolf ou superior.'),
+	'Section: 2. Check your settings': note('2. Conferir os ajustes', 'A execução para enquanto houver exemplos.'),
+	'Section: 3. Clock, every 15 minutes': note('3. Relógio, a cada 15 minutos', 'Encerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.'),
+	'Section: 4. Each event once': note('4. Cada evento uma vez', 'Um item por vez. Um evento repetido é descartado antes de qualquer outra coisa.'),
+	'Section: 5. Who wrote': note('5. Quem escreveu', 'Os campos decidem, nunca o texto.'),
+	'Section: 6. Decide': note('6. Decidir', 'O código lê as tarefas e dá UMA ação: propor uma ficha, escrever uma mensagem ou um efeito já decidido.'),
+	'Section: 7. Propose an errand': note('7. Propor uma tarefa', 'Seu pedido vira uma ficha. Um agente propõe, o código confere os limites e salva um rascunho.'),
+	'Section: 8. Write a message': note('8. Escrever a mensagem', 'Um redator sem ferramentas faz o rascunho. Verificação, autonomia e noite rodam em código.'),
+	'Section: 9. Send': note('9. Enviar', 'Único ponto em que algo chega a outra pessoa. Um envio que falha fica aguardando na tarefa.'),
+	'Section: 10. Save and tell you': note('10. Salvar e avisar você', 'A tarefa, o seu estado e um aviso na sua conversa são salvos depois do envio.'),
+	'Section: 11. Accounting': note('11. Conferência', 'Uma falha de envio derruba a execução, para o seu fluxo de erro ver.'),
 	'Section: Setup, run once': note('Preparação, execute uma vez', 'Cria as três tabelas. Pode rodar duas vezes.'),
 	'Section: Nightly cleanup': note('Limpeza noturna', 'Esquece eventos após 72 horas e tarefas 30 dias depois do prazo.'),
-	'Warning: WhatsApp message (instant)': note('Gatilho instantâneo', 'Vem desligado. Exige o plano Lone Wolf; a consulta periódica funciona em todos.'),
-	'Warning: Send to the counterpart': note('Único envio a terceiros', 'Abaixo de L2, nada sai antes de você digitar /enviar ou /dizer.'),
+	'Warning: Your settings': note('Seus números primeiro', 'Edite este nó antes de publicar.'),
+	'Warning: Send to the counterpart': note('Envia aos seus contatos', 'L0 nunca envia. L1, o padrão, espera /enviar ou /dizer.'),
 };
 
 const FIELDS = {
