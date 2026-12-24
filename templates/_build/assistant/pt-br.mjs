@@ -41,29 +41,30 @@ const OVERVIEW = `# Assistente pessoal no WhatsApp: tarefas com a sua aprovaçã
 ### Como funciona
 Para quem marca, cobra e pergunta coisas pelo WhatsApp.
 
-1. Você escreve o pedido na sua própria conversa, com as suas palavras.
-2. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar.
-3. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa.
+1. Escreva o pedido na sua conversa do WhatsApp com você mesmo.
+2. Um agente o transforma em ficha: quem, o objetivo, o que pode contar.
+3. /aprovar CÓDIGO escreve a mensagem, /enviar CÓDIGO a envia.
 4. As respostas passam pelo mesmo ciclo até a tarefa terminar.
-5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.
+5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens à noite.
 
-Na autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas.
-
-**Limites:** o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.
+Na L2, algumas mensagens saem sem /enviar. O modelo pode errar, e o texto das mensagens vai para o seu provedor de modelo.
 
 ### Configuração
-- [ ] Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.
-- [ ] Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.
-- [ ] Execute o ramo de preparação uma vez e edite Your settings.
-- [ ] Publique. O fluxo se recusa a rodar enquanto houver exemplos.
+- [ ] Conecte o seu WhatsApp como número principal no [Turbo Notify](https://turbonotify.com).
+- [ ] Instale o nó da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com 1.5.19 no n8n 2.45.5).
+- [ ] Crie a chave de API da Turbo Notify (\`messages:send\`, \`messages:read\`, \`events:read\`) e uma credencial OpenAI, ou outro modelo de chat. Selecione as credenciais em todos os nós da Turbo Notify e de modelo.
+- [ ] Execute \`Run once: set up the tables\`.
+- [ ] Em **Your settings**, preencha \`owner_phone\` (o número conectado, com código do país), \`owner_name\` e \`utc_offset_hours\`. Mantenha L1.
+- [ ] Publique e envie /ajuda para você mesmo. Sem resposta em dois minutos: confira \`owner_phone\` e Executions.
+- [ ] Teste com um segundo número seu: numa só mensagem, peça uma tarefa inventada e informe esse número com código do país. Depois /aprovar CÓDIGO, leia o rascunho, /enviar CÓDIGO. Das 22h às 7h ela fica retida.
 
 ### Personalização
-Mude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.`;
+Mude o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.`;
 
 const note = (title, text) => `## ${title}\n\n${text}`;
 
 const NOTES = {
-	Overview: { content: OVERVIEW, height: 660 },
+	Overview: { content: OVERVIEW, height: 840 },
 	'Section: 1. Listen': note('1. Escutar', 'Mensagens e um relógio de 15 minutos começam aqui. O gatilho instantâneo vem desligado e exige Lone Wolf ou superior.'),
 	'Section: 2. Check your settings': note('2. Conferir os ajustes', 'A execução para enquanto houver exemplos.'),
 	'Section: 3. Clock, every 15 minutes': note('3. Relógio, a cada 15 minutos', 'Encerra tarefas vencidas, rascunha no máximo dois lembretes e libera mensagens retidas à noite.'),
@@ -77,7 +78,7 @@ const NOTES = {
 	'Section: 11. Accounting': note('11. Conferência', 'Uma falha de envio derruba a execução, para o seu fluxo de erro ver.'),
 	'Section: Setup, run once': note('Preparação, execute uma vez', 'Cria as três tabelas. Pode rodar duas vezes.'),
 	'Section: Nightly cleanup': note('Limpeza noturna', 'Esquece eventos após 72 horas e tarefas 30 dias depois do prazo.'),
-	'Warning: Your settings': note('Seus números primeiro', 'Edite este nó antes de publicar.'),
+	'Warning: Your settings': note('Preencha primeiro', 'owner_phone (o número conectado), owner_name, utc_offset_hours.'),
 	'Warning: Send to the counterpart': note('Envia aos seus contatos', 'L0 nunca envia. L1, o padrão, espera /enviar ou /dizer.'),
 };
 

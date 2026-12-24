@@ -83,24 +83,25 @@ const OVERVIEW = `# WhatsApp personal assistant, errands with owner approval
 ### How it works
 For people who book, chase and ask things by WhatsApp.
 
-1. You write a request in your own chat, in plain words.
-2. An agent turns it into a card: who, what you want and what it may share.
-3. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person.
+1. Write a request in your WhatsApp chat with yourself.
+2. An agent turns it into a card: who, the goal, what may be shared.
+3. /ok CODE drafts the message, /send CODE sends it.
 4. Replies go through the same loop until the errand is done.
-5. A clock expires old errands, nudges twice at most and holds messages at night.
+5. A clock expires errands, nudges twice at most and holds night messages.
 
-At autonomy L2 the first message after /ok and the replies inside the card leave on their own.
-
-**Limits:** the model can be wrong, and message text goes to your model provider.
+At L2, some messages leave without /send. The model can be wrong, and message text goes to your model provider.
 
 ### Setup
-- [ ] Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.
-- [ ] Add an OpenAI credential, or swap the two model nodes for another chat model.
-- [ ] Run the setup branch once, then edit Your settings.
-- [ ] Publish. The run refuses to start while the samples remain.
+- [ ] Connect your WhatsApp as the main number in [Turbo Notify](https://turbonotify.com).
+- [ ] Install the community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5).
+- [ ] Add a Turbo Notify API key (messages:send, messages:read, events:read) and an OpenAI credential, or another chat model. Select them on every Turbo Notify and model node.
+- [ ] Execute **Run once: set up the tables**.
+- [ ] In **Your settings** set \`owner_phone\` (the connected number, with country code), \`owner_name\` and \`utc_offset_hours\`. Keep L1.
+- [ ] Publish, then send /help to yourself. No answer in two minutes: check \`owner_phone\` and Executions.
+- [ ] Test with a second number you control: in one message, ask for a made up errand and give that number with country code. Then /ok CODE, read the draft, /send CODE. From 22:00 to 07:00 it is held.
 
 ### Customization
-Change the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.`;
+Change the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.`;
 
 /** Canvas layout, in pixels: from this x on, a node moves to the second reading row; setup and cleanup go below both. */
 const SECOND_ROW_FROM = 4056;
@@ -423,16 +424,16 @@ return { json: { event_id: $('Loop over events').item.json.event_id, failed: fai
 	wf.section('11. Accounting', ['A failed send fails the run so your error workflow sees it.'], ['Event done', 'Account for the event']);
 	wf.section('Setup, run once', ['Creates the three tables. Safe to run twice.'], ['Run once: set up the tables', 'Create the seen_events table', 'Create the errands table', 'Create the owner_state table']);
 	wf.section('Nightly cleanup', ['Forgets event ids after 72 hours and errands 30 days after their deadline.'], ['Every night', 'Forget old event ids', 'Forget old errands']);
-	wf.warning('Your settings', '## Set your numbers first\n\nEdit this node before publishing.', { cover: true, width: 300, height: 250, dx: -60 });
+	wf.warning('Your settings', '## Set these first\n\nowner_phone (your connected number), owner_name, utc_offset_hours.', { cover: true, width: 300, height: 300, dx: -60 });
 	wf.warning('Send to the counterpart', '## Sends to your contacts\n\nL0 never sends. L1, the default, waits for /send or /say.', { cover: true, width: 340, height: 260, dx: -120 });
-	wf.overview(OVERVIEW, { width: 800, height: 600 });
+	wf.overview(OVERVIEW, { width: 800, height: 760 });
 	return locale === 'en' ? wf : localize(wf, PT_BR);
 }
 
 /* One folder per language. TEST_DATE is the day of the last harness run. */
 const EDITIONS = [
-	{ locale: 'en', folder: OUT, template: 'README.template.md', date: '2026-12-23' },
-	{ locale: 'pt-br', folder: `${OUT}-pt-br`, template: 'README.template.pt-br.md', date: '2026-12-23' },
+	{ locale: 'en', folder: OUT, template: 'README.template.md', date: '2026-12-24' },
+	{ locale: 'pt-br', folder: `${OUT}-pt-br`, template: 'README.template.pt-br.md', date: '2026-12-24' },
 ];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

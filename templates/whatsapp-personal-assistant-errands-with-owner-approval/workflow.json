@@ -2166,8 +2166,8 @@
 		},
 		{
 			"parameters": {
-				"content": "## Set your numbers first\n\nEdit this node before publishing.",
-				"height": 250,
+				"content": "## Set these first\n\nowner_phone (your connected number), owner_name, utc_offset_hours.",
+				"height": 300,
 				"width": 300,
 				"color": 3
 			},
@@ -2177,7 +2177,7 @@
 			"typeVersion": 1,
 			"position": [
 				564,
-				22
+				-28
 			]
 		},
 		{
@@ -2198,8 +2198,8 @@
 		},
 		{
 			"parameters": {
-				"content": "# WhatsApp personal assistant, errands with owner approval\n\n### How it works\nFor people who book, chase and ask things by WhatsApp.\n\n1. You write a request in your own chat, in plain words.\n2. An agent turns it into a card: who, what you want and what it may share.\n3. You send /ok, a writer drafts the message, you send /send, and only then it reaches the other person.\n4. Replies go through the same loop until the errand is done.\n5. A clock expires old errands, nudges twice at most and holds messages at night.\n\nAt autonomy L2 the first message after /ok and the replies inside the card leave on their own.\n\n**Limits:** the model can be wrong, and message text goes to your model provider.\n\n### Setup\n- [ ] Install the verified community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5) and add your Turbo Notify API key.\n- [ ] Add an OpenAI credential, or swap the two model nodes for another chat model.\n- [ ] Run the setup branch once, then edit Your settings.\n- [ ] Publish. The run refuses to start while the samples remain.\n\n### Customization\nChange the autonomy, the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.",
-				"height": 600,
+				"content": "# WhatsApp personal assistant, errands with owner approval\n\n### How it works\nFor people who book, chase and ask things by WhatsApp.\n\n1. Write a request in your WhatsApp chat with yourself.\n2. An agent turns it into a card: who, the goal, what may be shared.\n3. /ok CODE drafts the message, /send CODE sends it.\n4. Replies go through the same loop until the errand is done.\n5. A clock expires errands, nudges twice at most and holds night messages.\n\nAt L2, some messages leave without /send. The model can be wrong, and message text goes to your model provider.\n\n### Setup\n- [ ] Connect your WhatsApp as the main number in [Turbo Notify](https://turbonotify.com).\n- [ ] Install the community node @turbo-notify/n8n-nodes-turbo-notify ([how to install](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); tested with 1.5.19 on n8n 2.45.5).\n- [ ] Add a Turbo Notify API key (messages:send, messages:read, events:read) and an OpenAI credential, or another chat model. Select them on every Turbo Notify and model node.\n- [ ] Execute **Run once: set up the tables**.\n- [ ] In **Your settings** set `owner_phone` (the connected number, with country code), `owner_name` and `utc_offset_hours`. Keep L1.\n- [ ] Publish, then send /help to yourself. No answer in two minutes: check `owner_phone` and Executions.\n- [ ] Test with a second number you control: in one message, ask for a made up errand and give that number with country code. Then /ok CODE, read the draft, /send CODE. From 22:00 to 07:00 it is held.\n\n### Customization\nChange the night window and the limits in Your settings. Give the proposing agent a read only MCP source, such as a calendar.",
+				"height": 760,
 				"width": 800,
 				"color": 1
 			},

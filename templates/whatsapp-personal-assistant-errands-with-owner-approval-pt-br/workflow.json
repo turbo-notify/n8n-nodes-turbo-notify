@@ -2166,8 +2166,8 @@
 		},
 		{
 			"parameters": {
-				"content": "## Seus números primeiro\n\nEdite este nó antes de publicar.",
-				"height": 250,
+				"content": "## Preencha primeiro\n\nowner_phone (o número conectado), owner_name, utc_offset_hours.",
+				"height": 300,
 				"width": 300,
 				"color": 3
 			},
@@ -2177,7 +2177,7 @@
 			"typeVersion": 1,
 			"position": [
 				564,
-				22
+				-28
 			]
 		},
 		{
@@ -2198,8 +2198,8 @@
 		},
 		{
 			"parameters": {
-				"content": "# Assistente pessoal no WhatsApp: tarefas com a sua aprovação\n\n### Como funciona\nPara quem marca, cobra e pergunta coisas pelo WhatsApp.\n\n1. Você escreve o pedido na sua própria conversa, com as suas palavras.\n2. Um agente o transforma em uma ficha: quem, o que você quer e o que pode contar.\n3. Você envia /aprovar, um redator escreve a mensagem, você envia /enviar e só então ela chega à outra pessoa.\n4. As respostas passam pelo mesmo ciclo até a tarefa terminar.\n5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens durante a noite.\n\nNa autonomia L2, a primeira mensagem após /aprovar e as respostas dentro da ficha saem sozinhas.\n\n**Limites:** o modelo pode errar e o texto das mensagens vai para o seu provedor de modelo.\n\n### Configuração\n- [ ] Instale o nó verificado da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com a versão 1.5.19 no n8n 2.45.5) e crie a credencial com a sua chave de API da Turbo Notify.\n- [ ] Crie uma credencial OpenAI ou troque os dois nós de modelo por outro modelo de chat.\n- [ ] Execute o ramo de preparação uma vez e edite Your settings.\n- [ ] Publique. O fluxo se recusa a rodar enquanto houver exemplos.\n\n### Personalização\nMude a autonomia, o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.",
-				"height": 660,
+				"content": "# Assistente pessoal no WhatsApp: tarefas com a sua aprovação\n\n### Como funciona\nPara quem marca, cobra e pergunta coisas pelo WhatsApp.\n\n1. Escreva o pedido na sua conversa do WhatsApp com você mesmo.\n2. Um agente o transforma em ficha: quem, o objetivo, o que pode contar.\n3. /aprovar CÓDIGO escreve a mensagem, /enviar CÓDIGO a envia.\n4. As respostas passam pelo mesmo ciclo até a tarefa terminar.\n5. Um relógio encerra tarefas vencidas, lembra no máximo duas vezes e segura mensagens à noite.\n\nNa L2, algumas mensagens saem sem /enviar. O modelo pode errar, e o texto das mensagens vai para o seu provedor de modelo.\n\n### Configuração\n- [ ] Conecte o seu WhatsApp como número principal no [Turbo Notify](https://turbonotify.com).\n- [ ] Instale o nó da comunidade @turbo-notify/n8n-nodes-turbo-notify ([como instalar](https://www.npmjs.com/package/@turbo-notify/n8n-nodes-turbo-notify); testado com 1.5.19 no n8n 2.45.5).\n- [ ] Crie a chave de API da Turbo Notify (`messages:send`, `messages:read`, `events:read`) e uma credencial OpenAI, ou outro modelo de chat. Selecione as credenciais em todos os nós da Turbo Notify e de modelo.\n- [ ] Execute `Run once: set up the tables`.\n- [ ] Em **Your settings**, preencha `owner_phone` (o número conectado, com código do país), `owner_name` e `utc_offset_hours`. Mantenha L1.\n- [ ] Publique e envie /ajuda para você mesmo. Sem resposta em dois minutos: confira `owner_phone` e Executions.\n- [ ] Teste com um segundo número seu: numa só mensagem, peça uma tarefa inventada e informe esse número com código do país. Depois /aprovar CÓDIGO, leia o rascunho, /enviar CÓDIGO. Das 22h às 7h ela fica retida.\n\n### Personalização\nMude o período da noite e os limites em Your settings. Dê ao agente que propõe uma fonte MCP somente de leitura, como uma agenda.",
+				"height": 840,
 				"width": 800,
 				"color": 1
 			},
